@@ -19,14 +19,14 @@
         padding: 40px 20px;
       }
 
-      .bg {
+      #bgCanvas {
         position: fixed;
         inset: 0;
         z-index: -1;
-        background: url("bg.jpg") center/cover no-repeat;
-        filter: brightness(0.28) blur(2px);
+        width: 100%;
+        height: 100%;
+        display: block;
       }
-
       .card {
         width: min(760px, 100%);
         padding: 36px 32px;
@@ -105,7 +105,7 @@
     </style>
   </head>
   <body>
-    <div class="bg" aria-hidden="true"></div>
+    <canvas id="bgCanvas" aria-hidden="true"></canvas>
 
     <div class="card">
       <div class="dash-header">
@@ -172,5 +172,6 @@
         }
       })();
     </script>
+    <script src="bg-canvas.js"></script>
   </body>
 </html>
