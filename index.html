@@ -1,34 +1,450 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="dark">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>HI</title>
-    <style>
-      * {
-        box-sizing: border-box;
-      }
-
-      body {
-        margin: 0;
-        min-height: 100vh;
-        display: grid;
-        place-items: center;
-        background: #111827;
-        color: #ffffff;
-        font-family: Arial, sans-serif;
-      }
-
-      h1 {
-        margin: 0;
-        font-size: clamp(8rem, 35vw, 30rem);
-        line-height: 0.8;
-        font-weight: 900;
-        letter-spacing: -0.08em;
-      }
-    </style>
+    <title>EthersClub — Apple Glassy Experience</title>
+    <meta
+      name="description"
+      content="EthersClub — A private collective crafted with fluid glass aesthetics. Meet the team and join the waitlist."
+    />
+    <link rel="stylesheet" href="styles.css" />
   </head>
   <body>
-    <h1>HI</h1>
+    <!-- Ambient backdrop for authentic frosted glass refraction -->
+    <div class="ambient-canvas" aria-hidden="true">
+      <div class="orb orb-1"></div>
+      <div class="orb orb-2"></div>
+      <div class="orb orb-3"></div>
+      <div class="ambient-grid"></div>
+    </div>
+
+    <!-- Floating Apple Glass Navigation -->
+    <header class="nav-wrapper">
+      <nav class="glass-nav" aria-label="Primary navigation">
+        <a href="#top" class="brand">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 32 32" fill="none">
+              <defs>
+                <linearGradient id="brandGrad" x1="4" y1="4" x2="28" y2="28" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#60A5FA" />
+                  <stop offset="50%" stop-color="#A78BFA" />
+                  <stop offset="100%" stop-color="#38BDF8" />
+                </linearGradient>
+              </defs>
+              <rect x="2" y="2" width="28" height="28" rx="9" fill="url(#brandGrad)" fill-opacity="0.22" stroke="url(#brandGrad)" stroke-width="1.5" />
+              <path d="M16 7.5L22.5 16L16 19.6L9.5 16L16 7.5Z" fill="currentColor" fill-opacity="0.92" />
+              <path d="M16 21.1L22.5 17.5L16 24.5L9.5 17.5L16 21.1Z" fill="currentColor" fill-opacity="0.62" />
+            </svg>
+          </span>
+          <span class="brand-name">EthersClub</span>
+        </a>
+
+        <div class="nav-links" id="navLinks">
+          <a href="#overview" class="nav-link">Overview</a>
+          <a href="#team" class="nav-link">Team</a>
+          <a href="#waitlist" class="nav-link">Waitlist</a>
+        </div>
+
+        <div class="nav-actions">
+          <button
+            type="button"
+            class="theme-toggle"
+            id="themeToggle"
+            aria-label="Toggle light or dark glass theme"
+            title="Switch Light / Dark Glass"
+          >
+            <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="4" />
+              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+            </svg>
+            <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+            </svg>
+          </button>
+
+          <a href="#waitlist" class="btn btn-primary btn-sm">Join Waitlist</a>
+
+          <button
+            type="button"
+            class="mobile-menu-btn"
+            id="mobileMenuBtn"
+            aria-label="Toggle navigation menu"
+            aria-expanded="false"
+          >
+            <span></span>
+            <span></span>
+          </button>
+        </div>
+      </nav>
+    </header>
+
+    <main id="top">
+      <!-- Hero Section -->
+      <section class="hero container">
+        <div class="hero-content">
+          <div class="glass-pill status-pill">
+            <span class="status-dot" aria-hidden="true"></span>
+            <span>Private Alpha · Cohort 01 Now Open</span>
+          </div>
+
+          <h1 class="hero-title">
+            Precision craft for the
+            <span class="gradient-text">next-gen collective.</span>
+          </h1>
+
+          <p class="hero-subtitle">
+            EthersClub brings builders, designers, and protocol researchers into one serene,
+            high-signal space — wrapped in spatial clarity and effortless coordination.
+          </p>
+
+          <div class="hero-cta">
+            <a href="#waitlist" class="btn btn-primary btn-lg">
+              Join Waitlist
+              <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M4.5 10h11M11 5.5l4.5 4.5-4.5 4.5" />
+              </svg>
+            </a>
+            <a href="#team" class="btn btn-glass btn-lg">Meet the Team</a>
+          </div>
+
+          <div class="hero-metrics">
+            <div class="metric-item">
+              <span class="metric-value" id="waitlistCounter">1,428</span>
+              <span class="metric-label">Members in Queue</span>
+            </div>
+            <div class="metric-divider" aria-hidden="true"></div>
+            <div class="metric-item">
+              <span class="metric-value">150</span>
+              <span class="metric-label">Cohort 01 Seats</span>
+            </div>
+            <div class="metric-divider" aria-hidden="true"></div>
+            <div class="metric-item">
+              <span class="metric-value">Q1</span>
+              <span class="metric-label">Genesis Launch</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Hero Frosted Glass Showcase Card -->
+        <div class="hero-visual">
+          <div class="glass-card pass-card specular-card">
+            <div class="pass-header">
+              <div class="pass-badge">
+                <span class="pass-chip" aria-hidden="true"></span>
+                <span>ETHERSCLUB PASS</span>
+              </div>
+              <span class="glass-tag">001 / GENESIS</span>
+            </div>
+
+            <div class="pass-center">
+              <div class="pass-emblem" aria-hidden="true">
+                <svg viewBox="0 0 64 64" fill="none">
+                  <defs>
+                    <linearGradient id="passCrystal" x1="16" y1="8" x2="48" y2="56" gradientUnits="userSpaceOnUse">
+                      <stop offset="0%" stop-color="#93C5FD" />
+                      <stop offset="55%" stop-color="#C4B5FD" />
+                      <stop offset="100%" stop-color="#67E8F9" />
+                    </linearGradient>
+                  </defs>
+                  <path d="M32 6L52 32L32 42L12 32L32 6Z" fill="url(#passCrystal)" fill-opacity="0.88" />
+                  <path d="M32 6L52 32L32 42V6Z" fill="#FFFFFF" fill-opacity="0.28" />
+                  <path d="M32 45.5L52 35.5L32 58L12 35.5L32 45.5Z" fill="url(#passCrystal)" fill-opacity="0.62" />
+                </svg>
+              </div>
+              <p class="pass-caption">Spatial Membership Key</p>
+              <h2 class="pass-title">Founding Circle</h2>
+            </div>
+
+            <div class="pass-footer">
+              <div class="pass-stat">
+                <span class="pass-stat-label">Access Tier</span>
+                <span class="pass-stat-value">Core &amp; Labs</span>
+              </div>
+              <div class="pass-stat">
+                <span class="pass-stat-label">Status</span>
+                <span class="pass-stat-value status-active">Waitlist Active</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Overview Bento Section -->
+      <section id="overview" class="section container">
+        <div class="section-header">
+          <span class="section-eyebrow">Overview</span>
+          <h2 class="section-title">Built like glass. Engineered for depth.</h2>
+          <p class="section-description">
+            Every surface, workflow, and member touchpoint is pared down to pure clarity.
+          </p>
+        </div>
+
+        <div class="bento-grid">
+          <article class="glass-card bento-card specular-card">
+            <div class="icon-badge" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 2L2 7l10 5 10-5-10-5z" />
+                <path d="M2 17l10 5 10-5" />
+                <path d="M2 12l10 5 10-5" />
+              </svg>
+            </div>
+            <h3>Curated Architecture</h3>
+            <p>
+              Collaborate with vetted engineers, founders, and researchers inside quiet, structured channels free from noise.
+            </p>
+          </article>
+
+          <article class="glass-card bento-card specular-card">
+            <div class="icon-badge" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="9" />
+                <path d="M12 7v5l3 3" />
+              </svg>
+            </div>
+            <h3>Real-Time Drops &amp; Labs</h3>
+            <p>
+              Early access to experimental prototypes, open-source tooling, and weekly architecture teardowns.
+            </p>
+          </article>
+
+          <article class="glass-card bento-card specular-card">
+            <div class="icon-badge" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+                <circle cx="9" cy="7" r="4" />
+                <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
+                <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+              </svg>
+            </div>
+            <h3>Collective Governance</h3>
+            <p>
+              Members shape seasonal research tracks, grants, and private roundtables with transparent on-chain signals.
+            </p>
+          </article>
+        </div>
+      </section>
+
+      <!-- Team Section -->
+      <section id="team" class="section container">
+        <div class="section-header">
+          <span class="section-eyebrow">Team</span>
+          <h2 class="section-title">The minds shaping EthersClub.</h2>
+          <p class="section-description">
+            A small, obsessive team of systems engineers, spatial designers, and community architects.
+          </p>
+        </div>
+
+        <div class="team-grid">
+          <article class="glass-card team-card specular-card">
+            <div class="team-avatar avatar-blue" aria-hidden="true">
+              <span>UB</span>
+            </div>
+            <div class="team-info">
+              <div class="team-heading">
+                <h3>Utkarsh Bahl</h3>
+                <span class="role-pill">Founder &amp; Architect</span>
+              </div>
+              <p class="team-bio">
+                Leads product vision, protocol design, and core infrastructure. Previously built distributed developer tooling and web3 primitives.
+              </p>
+            </div>
+            <div class="team-links">
+              <a href="#waitlist" class="social-chip" aria-label="Connect with Utkarsh Bahl">
+                <span>@utkarsh</span>
+              </a>
+              <span class="location-tag">New Delhi / Remote</span>
+            </div>
+          </article>
+
+          <article class="glass-card team-card specular-card">
+            <div class="team-avatar avatar-violet" aria-hidden="true">
+              <span>ER</span>
+            </div>
+            <div class="team-info">
+              <div class="team-heading">
+                <h3>Elena Rostova</h3>
+                <span class="role-pill">Head of Design</span>
+              </div>
+              <p class="team-bio">
+                Crafts the spatial glass interface system, typography, and motion language inspired by tactile hardware and fluid surfaces.
+              </p>
+            </div>
+            <div class="team-links">
+              <a href="#waitlist" class="social-chip" aria-label="Connect with Elena Rostova">
+                <span>@elena.ui</span>
+              </a>
+              <span class="location-tag">Zurich</span>
+            </div>
+          </article>
+
+          <article class="glass-card team-card specular-card">
+            <div class="team-avatar avatar-cyan" aria-hidden="true">
+              <span>MC</span>
+            </div>
+            <div class="team-info">
+              <div class="team-heading">
+                <h3>Marcus Chen</h3>
+                <span class="role-pill">Systems Engineer</span>
+              </div>
+              <p class="team-bio">
+                Architects low-latency indexing, cryptographic verification, and resilient edge APIs powering club experiences.
+              </p>
+            </div>
+            <div class="team-links">
+              <a href="#waitlist" class="social-chip" aria-label="Connect with Marcus Chen">
+                <span>@mchen</span>
+              </a>
+              <span class="location-tag">Singapore</span>
+            </div>
+          </article>
+
+          <article class="glass-card team-card specular-card">
+            <div class="team-avatar avatar-rose" aria-hidden="true">
+              <span>SO</span>
+            </div>
+            <div class="team-info">
+              <div class="team-heading">
+                <h3>Sora Okazaki</h3>
+                <span class="role-pill">Community &amp; Labs</span>
+              </div>
+              <p class="team-bio">
+                Curates member cohorts, private salons, and research fellowships connecting builders across ecosystems.
+              </p>
+            </div>
+            <div class="team-links">
+              <a href="#waitlist" class="social-chip" aria-label="Connect with Sora Okazaki">
+                <span>@sora.labs</span>
+              </a>
+              <span class="location-tag">Tokyo</span>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- Join Waitlist Section -->
+      <section id="waitlist" class="section container waitlist-section">
+        <div class="glass-card waitlist-card specular-card">
+          <div class="waitlist-layout">
+            <div class="waitlist-copy">
+              <span class="section-eyebrow">Early Access</span>
+              <h2 class="section-title">Join the Waitlist.</h2>
+              <p class="section-description">
+                Reserve your spot for Cohort 01. Invitations roll out weekly to keep every circle focused and personal.
+              </p>
+
+              <ul class="waitlist-perks">
+                <li>
+                  <span class="perk-check" aria-hidden="true">✓</span>
+                  <span>Founding member badge &amp; priority onboarding</span>
+                </li>
+                <li>
+                  <span class="perk-check" aria-hidden="true">✓</span>
+                  <span>Direct access to EthersClub Labs &amp; private salons</span>
+                </li>
+                <li>
+                  <span class="perk-check" aria-hidden="true">✓</span>
+                  <span>Zero spam — only your invitation key when ready</span>
+                </li>
+              </ul>
+            </div>
+
+            <div class="waitlist-form-wrap">
+              <form id="waitlistForm" class="waitlist-form" novalidate>
+                <div class="field-group">
+                  <label for="fullName">Full Name</label>
+                  <input
+                    type="text"
+                    id="fullName"
+                    name="fullName"
+                    class="glass-input"
+                    placeholder="Alex Morgan"
+                    autocomplete="name"
+                    required
+                  />
+                </div>
+
+                <div class="field-group">
+                  <label for="email">Email Address</label>
+                  <input
+                    type="email"
+                    id="email"
+                    name="email"
+                    class="glass-input"
+                    placeholder="alex@domain.com"
+                    autocomplete="email"
+                    required
+                  />
+                </div>
+
+                <div class="field-row">
+                  <div class="field-group">
+                    <label for="role">Primary Focus</label>
+                    <select id="role" name="role" class="glass-input glass-select">
+                      <option value="Builder / Engineer">Builder / Engineer</option>
+                      <option value="Designer / Creative">Designer / Creative</option>
+                      <option value="Researcher">Researcher</option>
+                      <option value="Founder / Investor">Founder / Investor</option>
+                    </select>
+                  </div>
+
+                  <div class="field-group">
+                    <label for="handle">Handle or ENS <span class="optional">(Optional)</span></label>
+                    <input
+                      type="text"
+                      id="handle"
+                      name="handle"
+                      class="glass-input"
+                      placeholder="@alex or alex.eth"
+                    />
+                  </div>
+                </div>
+
+                <p class="form-error" id="formError" role="alert" aria-live="polite"></p>
+
+                <button type="submit" class="btn btn-primary btn-block btn-lg" id="submitBtn">
+                  <span>Request Early Access</span>
+                  <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M4.5 10h11M11 5.5l4.5 4.5-4.5 4.5" />
+                  </svg>
+                </button>
+              </form>
+
+              <div id="waitlistSuccess" class="waitlist-success" hidden>
+                <div class="success-ring" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M5 13l4 4L19 7" />
+                  </svg>
+                </div>
+                <h3>You’re on the list.</h3>
+                <p id="successMessage">
+                  Your invitation request has been reserved.
+                </p>
+                <div class="ticket-pill" id="ticketNumber">Queue #1429</div>
+                <button type="button" class="btn btn-glass btn-sm" id="resetWaitlistBtn">
+                  Register another email
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer container">
+      <div class="glass-footer">
+        <div class="footer-brand">
+          <span class="brand-name">EthersClub</span>
+          <span class="footer-copy">© <span id="yearNow">2026</span> EthersClub Collective. Crafted with clarity.</span>
+        </div>
+        <div class="footer-links">
+          <a href="#overview">Overview</a>
+          <a href="#team">Team</a>
+          <a href="#waitlist">Join Waitlist</a>
+        </div>
+      </div>
+    </footer>
+
+    <script src="script.js"></script>
   </body>
 </html>
