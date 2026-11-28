@@ -1,133 +1,61 @@
 (() => {
-  const THEME_KEY = "ethersclub-theme";
-  const WAITLIST_KEY = "ethersclub-waitlist-entry";
-  const BASE_COUNT = 1428;
+  const STORAGE_KEY = "ethersclub-waitlist";
 
-  const root = document.documentElement;
-  const themeToggle = document.getElementById("themeToggle");
-  const mobileMenuBtn = document.getElementById("mobileMenuBtn");
-  const navLinks = document.getElementById("navLinks");
-  const waitlistForm = document.getElementById("waitlistForm");
-  const waitlistSuccess = document.getElementById("waitlistSuccess");
-  const formError = document.getElementById("formError");
-  const successMessage = document.getElementById("successMessage");
-  const ticketNumber = document.getElementById("ticketNumber");
-  const waitlistCounter = document.getElementById("waitlistCounter");
-  const resetWaitlistBtn = document.getElementById("resetWaitlistBtn");
-  const yearNow = document.getElementById("yearNow");
+  const form = document.getElementById("waitlistForm");
+  const doneBox = document.getElementById("waitlistDone");
+  const doneText = document.getElementById("doneText");
+  const formMessage = document.getElementById("formMessage");
+  const nameInput = document.getElementById("nameInput");
+  const emailInput = document.getElementById("emailInput");
+  const resetBtn = document.getElementById("resetBtn");
 
-  if (yearNow) {
-    yearNow.textContent = String(new Date().getFullYear());
-  }
-
-  // Restore saved light/dark glass theme
-  const savedTheme = localStorage.getItem(THEME_KEY);
-  if (savedTheme === "light" || savedTheme === "dark") {
-    root.setAttribute("data-theme", savedTheme);
-  }
-
-  themeToggle?.addEventListener("click", () => {
-    const nextTheme = root.getAttribute("data-theme") === "dark" ? "light" : "dark";
-    root.setAttribute("data-theme", nextTheme);
-    localStorage.setItem(THEME_KEY, nextTheme);
-  });
-
-  // Mobile navigation toggle
-  mobileMenuBtn?.addEventListener("click", () => {
-    const isOpen = navLinks.classList.toggle("is-open");
-    mobileMenuBtn.setAttribute("aria-expanded", String(isOpen));
-  });
-
-  navLinks?.querySelectorAll("a").forEach((link) => {
-    link.addEventListener("click", () => {
-      navLinks.classList.remove("is-open");
-      mobileMenuBtn?.setAttribute("aria-expanded", "false");
-    });
-  });
-
-  // Cursor-responsive specular highlight on Apple glass cards
-  document.querySelectorAll(".specular-card").forEach((card) => {
-    card.addEventListener("pointermove", (event) => {
-      const rect = card.getBoundingClientRect();
-      const x = ((event.clientX - rect.left) / rect.width) * 100;
-      const y = ((event.clientY - rect.top) / rect.height) * 100;
-      card.style.setProperty("--mouse-x", `${x}%`);
-      card.style.setProperty("--mouse-y", `${y}%`);
-    });
-  });
-
-  const renderWaitlistState = (entry) => {
-    if (!entry) {
-      waitlistForm.hidden = false;
-      waitlistSuccess.hidden = true;
-      if (waitlistCounter) {
-        waitlistCounter.textContent = BASE_COUNT.toLocaleString();
-      }
-      return;
-    }
-
-    waitlistForm.hidden = true;
-    waitlistSuccess.hidden = false;
-    if (successMessage) {
-      successMessage.textContent = `Thanks, ${entry.name}. We've reserved a Cohort 01 spot for ${entry.email} (${entry.role}).`;
-    }
-    if (ticketNumber) {
-      ticketNumber.textContent = `Queue #${entry.queueNumber}`;
-    }
-    if (waitlistCounter) {
-      waitlistCounter.textContent = Number(entry.queueNumber).toLocaleString();
-    }
+  const showDone = (email) => {
+    form.hidden = true;
+    doneBox.hidden = false;
+    doneText.textContent = `You are on the waitlist (${email}).`;
   };
 
-  // Restore saved waitlist reservation if present
   try {
-    const savedEntry = localStorage.getItem(WAITLIST_KEY);
-    if (savedEntry) {
-      renderWaitlistState(JSON.parse(savedEntry));
+    const savedEmail = localStorage.getItem(STORAGE_KEY);
+    if (savedEmail) {
+      showDone(savedEmail);
     }
   } catch {
-    localStorage.removeItem(WAITLIST_KEY);
+    // Ignore storage access errors
   }
 
-  waitlistForm?.addEventListener("submit", (event) => {
+  form?.addEventListener("submit", (event) => {
     event.preventDefault();
-    formError.textContent = "";
+    formMessage.textContent = "";
 
-    const name = document.getElementById("fullName").value.trim();
-    const email = document.getElementById("email").value.trim();
-    const role = document.getElementById("role").value;
-    const handle = document.getElementById("handle").value.trim();
-
-    if (name.length < 2) {
-      formError.textContent = "Please enter your full name.";
-      document.getElementById("fullName").focus();
-      return;
-    }
-
+    const email = emailInput.value.trim();
     const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
     if (!emailPattern.test(email)) {
-      formError.textContent = "Please enter a valid email address.";
-      document.getElementById("email").focus();
+      formMessage.textContent = "Enter a valid email address.";
+      emailInput.focus();
       return;
     }
 
-    const entry = {
-      name,
-      email,
-      role,
-      handle,
-      queueNumber: BASE_COUNT + 1,
-      submittedAt: new Date().toISOString(),
-    };
+    try {
+      localStorage.setItem(STORAGE_KEY, email);
+    } catch {
+      // Ignore storage access errors
+    }
 
-    localStorage.setItem(WAITLIST_KEY, JSON.stringify(entry));
-    renderWaitlistState(entry);
+    showDone(email);
   });
 
-  resetWaitlistBtn?.addEventListener("click", () => {
-    localStorage.removeItem(WAITLIST_KEY);
-    waitlistForm.reset();
-    formError.textContent = "";
-    renderWaitlistState(null);
+  resetBtn?.addEventListener("click", () => {
+    try {
+      localStorage.removeItem(STORAGE_KEY);
+    } catch {
+      // Ignore storage access errors
+    }
+    form.reset();
+    formMessage.textContent = "";
+    doneBox.hidden = true;
+    form.hidden = false;
+    nameInput?.focus();
   });
 })();
