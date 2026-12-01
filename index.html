@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#101a2b" />
+    <meta
+      name="description"
+      content="Sign in to EthersClub and find your people."
+    />
+    <title>Sign in — EthersClub</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="styles.css" />
+    <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script defer src="supabase-config.js"></script>
+    <script defer src="script.js"></script>
+  </head>
+  <body>
+    <main class="page-shell">
+      <section class="welcome-panel" aria-labelledby="welcome-title">
+        <a class="wordmark" href="./" aria-label="EthersClub home">
+          <span class="wordmark-mark" aria-hidden="true">E</span>
+          <span>ETHERSCLUB</span>
+        </a>
+
+        <div class="welcome-copy">
+          <p class="eyebrow"><span class="eyebrow-rule"></span> A PLACE TO BELONG</p>
+          <h1 id="welcome-title">Find your<br />kind of <em>people.</em></h1>
+          <p class="welcome-description">
+            Good things happen when the right people find each other. Your
+            corner of EthersClub is waiting.
+          </p>
+        </div>
+
+        <div class="still-life" aria-hidden="true">
+          <div class="orbit orbit-one"></div>
+          <div class="orbit orbit-two"></div>
+          <div class="glass-orb"></div>
+          <div class="orbit-marker"></div>
+          <div class="orbit-caption">EST. FOR THE CURIOUS</div>
+        </div>
+
+        <div class="welcome-footer">
+          <span>Thoughtful connections. Shared curiosity.</span>
+          <span class="footer-index">01 <span>/</span> 03</span>
+        </div>
+      </section>
+
+      <section class="sign-in-panel" aria-labelledby="form-title">
+        <div class="form-wrap">
+          <div class="mobile-wordmark" aria-hidden="true">
+            <span class="wordmark-mark">E</span>
+            <span>ETHERSCLUB</span>
+          </div>
+
+          <div class="form-heading">
+            <p class="eyebrow">YOUR NEXT CHAPTER</p>
+            <h2 id="form-title">Welcome back</h2>
+            <p class="form-intro">Sign in to pick up where you left off.</p>
+          </div>
+
+          <div class="method-tabs" role="tablist" aria-label="Sign in method">
+            <button
+              class="method-tab is-active"
+              id="emailTab"
+              type="button"
+              role="tab"
+              aria-selected="true"
+              aria-controls="emailMethod"
+              data-method="email"
+            >
+              Email
+            </button>
+            <button
+              class="method-tab"
+              id="phoneTab"
+              type="button"
+              role="tab"
+              aria-selected="false"
+              aria-controls="phoneMethod"
+              data-method="phone"
+            >
+              Phone
+            </button>
+          </div>
+
+          <div id="emailMethod" role="tabpanel" aria-labelledby="emailTab">
+            <form id="emailForm" class="auth-form">
+              <label class="field-label" for="emailInput">Email address</label>
+              <input
+                class="text-field"
+                id="emailInput"
+                name="email"
+                type="email"
+                placeholder="you@example.com"
+                autocomplete="email"
+                required
+              />
+
+              <div class="password-label-row">
+                <label class="field-label" for="passwordInput">Password</label>
+                <button class="text-action" id="forgotPassword" type="button">
+                  Forgot password?
+                </button>
+              </div>
+              <div class="password-field">
+                <input
+                  class="text-field"
+                  id="passwordInput"
+                  name="password"
+                  type="password"
+                  placeholder="Enter your password"
+                  autocomplete="current-password"
+                  required
+                />
+                <button
+                  class="show-password"
+                  id="togglePassword"
+                  type="button"
+                  aria-label="Show password"
+                  aria-pressed="false"
+                >
+                  Show
+                </button>
+              </div>
+
+              <label class="remember-option">
+                <input id="rememberMe" name="remember" type="checkbox" checked />
+                <span class="custom-check" aria-hidden="true"></span>
+                <span>Remember me</span>
+              </label>
+
+              <button class="primary-button" id="emailSubmit" type="submit">
+                <span>Sign in</span>
+                <span class="button-arrow" aria-hidden="true">↗</span>
+              </button>
+            </form>
+          </div>
+
+          <div id="phoneMethod" role="tabpanel" aria-labelledby="phoneTab" hidden>
+            <form id="phoneForm" class="auth-form">
+              <label class="field-label" for="phoneInput">Phone number</label>
+              <input
+                class="text-field"
+                id="phoneInput"
+                name="phone"
+                type="tel"
+                placeholder="+1 555 000 0000"
+                autocomplete="tel"
+                inputmode="tel"
+                required
+              />
+              <p class="field-hint">Include your country code.</p>
+              <button class="primary-button phone-submit" type="submit">
+                <span>Send verification code</span>
+                <span class="button-arrow" aria-hidden="true">↗</span>
+              </button>
+            </form>
+
+            <form id="verifyForm" class="auth-form verify-form" hidden>
+              <label class="field-label" for="codeInput">Verification code</label>
+              <input
+                class="text-field code-field"
+                id="codeInput"
+                name="code"
+                type="text"
+                placeholder="Enter 6-digit code"
+                autocomplete="one-time-code"
+                inputmode="numeric"
+                pattern="[0-9]{6}"
+                maxlength="6"
+                required
+              />
+              <p class="field-hint" id="codeHint">We sent a code to your phone.</p>
+              <button class="primary-button" type="submit">
+                <span>Verify and sign in</span>
+                <span class="button-arrow" aria-hidden="true">↗</span>
+              </button>
+              <button class="text-action resend-code" id="resendCode" type="button">
+                Send a new code
+              </button>
+              <button class="text-action change-number" id="changeNumber" type="button">
+                Use a different number
+              </button>
+            </form>
+          </div>
+
+          <p id="formMessage" class="form-message" role="status" aria-live="polite"></p>
+
+          <div class="divider"><span>OR CONTINUE WITH</span></div>
+
+          <div class="social-buttons">
+            <button class="social-button" id="googleSignIn" type="button">
+              <svg viewBox="0 0 20 20" aria-hidden="true">
+                <path fill="#4285F4" d="M19.6 10.23c0-.68-.06-1.36-.18-2H10v3.8h5.39a4.62 4.62 0 0 1-2 3.03v2.48h3.22c1.88-1.73 2.99-4.28 2.99-7.31Z" />
+                <path fill="#34A853" d="M10 20c2.7 0 4.97-.9 6.62-2.46l-3.23-2.48c-.9.6-2.04.95-3.39.95-2.61 0-4.82-1.76-5.62-4.13H1.05v2.55A10 10 0 0 0 10 20Z" />
+                <path fill="#FBBC05" d="M4.38 11.88a6.01 6.01 0 0 1 0-3.76V5.57H1.05a10 10 0 0 0 0 8.86l3.33-2.55Z" />
+                <path fill="#EA4335" d="M10 3.99c1.47 0 2.79.5 3.83 1.52l2.87-2.87A9.6 9.6 0 0 0 10 0a10 10 0 0 0-8.95 5.57l3.33 2.55C5.18 5.75 7.39 3.99 10 3.99Z" />
+              </svg>
+              <span>Google</span>
+            </button>
+            <button class="social-button" id="appleSignIn" type="button">
+              <svg viewBox="0 0 20 20" aria-hidden="true">
+                <path fill="currentColor" d="M15.9 10.55c.02 2.42 2.12 3.23 2.14 3.24-.02.06-.34 1.17-1.1 2.31-.66.98-1.34 1.96-2.42 1.98-1.06.02-1.4-.64-2.62-.64s-1.6.62-2.6.66c-1.04.04-1.82-1.06-2.48-2.04-1.35-1.97-2.38-5.56-1-8 .69-1.21 1.93-1.98 3.28-2 1.02-.02 1.98.69 2.61.69.62 0 1.79-.85 3.01-.73.51.02 1.95.21 2.87 1.56-.08.05-1.72 1-1.7 2.97ZM13.91 3.72c.55-.66.93-1.58.83-2.5-.8.03-1.76.53-2.33 1.19-.51.59-.96 1.53-.84 2.43.89.07 1.8-.45 2.34-1.12Z" />
+              </svg>
+              <span>Apple</span>
+            </button>
+          </div>
+
+          <p class="signup-prompt">
+            New to EthersClub?
+            <button class="text-action signup-link" id="toggleSignup" type="button">
+              Create an account
+            </button>
+          </p>
+
+          <p class="legal-note">
+            By continuing, you agree to our <a href="#terms">Terms</a> and
+            <a href="#privacy">Privacy Policy</a>.
+          </p>
+        </div>
+
+        <div class="panel-footer">
+          <span>© 2025 EthersClub</span>
+          <a href="mailto:hello@ethersclub.com">Need a hand?</a>
+        </div>
+      </section>
+    </main>
+  </body>
+</html>
