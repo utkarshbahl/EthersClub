@@ -17,11 +17,15 @@
   const tabs = document.querySelectorAll(".method-tab");
   const emailMethod = document.getElementById("emailMethod");
   const phoneMethod = document.getElementById("phoneMethod");
+  const rememberPreferenceKey = "ethersclub-remember";
 
   let supabaseClient = null;
   let isSignup = false;
   let pendingPhone = "";
   const authStorageKeys = new Set();
+
+  rememberMe.checked =
+    window.localStorage.getItem(rememberPreferenceKey) !== "false";
 
   const authStorage = {
     async getItem(key) {
@@ -150,7 +154,10 @@
     const submitButton = phoneForm.querySelector('button[type="submit"]');
 
     runAuthAction(submitButton, async (client) => {
-      const { error } = await client.auth.signInWithOtp({ phone: pendingPhone });
+      const { error } = await client.auth.signInWithOtp({
+        phone: pendingPhone,
+        options: { shouldCreateUser: isSignup },
+      });
       if (!error) {
         phoneForm.hidden = true;
         verifyForm.hidden = false;
@@ -180,7 +187,10 @@
   document.getElementById("resendCode").addEventListener("click", () => {
     const resendButton = document.getElementById("resendCode");
     runAuthAction(resendButton, async (client) => {
-      const { error } = await client.auth.signInWithOtp({ phone: pendingPhone });
+      const { error } = await client.auth.signInWithOtp({
+        phone: pendingPhone,
+        options: { shouldCreateUser: isSignup },
+      });
       if (!error) setMessage("A new verification code was sent.", "success");
       return { error };
     });
@@ -253,6 +263,7 @@
   });
 
   rememberMe.addEventListener("change", () => {
+    window.localStorage.setItem(rememberPreferenceKey, String(rememberMe.checked));
     const destination = rememberMe.checked
       ? window.localStorage
       : window.sessionStorage;
