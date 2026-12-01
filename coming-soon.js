@@ -15,10 +15,11 @@
   }
 
   const client = window.supabase.createClient(config.url, config.publishableKey);
+  signOutButton.disabled = false;
 
   client.auth.onAuthStateChange((event) => {
     if (event === "SIGNED_OUT") {
-      window.location.replace("index.html");
+      window.setTimeout(() => window.location.replace("index.html"), 0);
     }
   });
 
@@ -34,6 +35,8 @@
 
     currentUser.textContent =
       data.session.user.email || data.session.user.phone || "Your account";
+  }).catch((error) => {
+    showError(error.message || "Could not verify your session.");
   });
 
   signOutButton.addEventListener("click", async () => {

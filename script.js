@@ -77,9 +77,15 @@
       },
     });
 
+    let redirecting = false;
     supabaseClient.auth.onAuthStateChange((event, session) => {
-      if (session && (event === "INITIAL_SESSION" || event === "SIGNED_IN")) {
-        window.location.replace("coming-soon.html");
+      if (
+        session &&
+        !redirecting &&
+        (event === "INITIAL_SESSION" || event === "SIGNED_IN")
+      ) {
+        redirecting = true;
+        window.setTimeout(() => window.location.replace("coming-soon.html"), 0);
       }
     });
 

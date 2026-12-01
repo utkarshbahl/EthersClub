@@ -13,6 +13,7 @@
   const pageSize = 25;
 
   let client = null;
+  let currentUserId = null;
   let currentPage = 1;
   let hasMore = false;
   let users = [];
@@ -29,9 +30,14 @@
   const invokeAdmin = async (body) => {
     const { data, error } = await client.functions.invoke("admin-users", { body });
     if (error) {
-      throw new Error(
-        "Admin request failed. Check that the admin-users function is deployed and your account is on the admin allow-list.",
-      );
+      let message = error.message || "Admin request failed.";
+      if (error.context instanceof Response) {
+        const responseBody = await error.context.clone().json().catch(() => null);
+        if (typeof responseBody?.error === "string") {
+          message = responseBody.error;
+        }
+      }
+      throw new Error(message);
     }
     if (data?.error) {
       throw new Error(data.error);
@@ -98,7 +104,7 @@
       actionButton.className = "admin-row-action";
       actionButton.type = "button";
       actionButton.textContent = suspended ? "Restore access" : "Suspend 30 days";
-      actionButton.disabled = user.id === client.auth.getSession.user?.id;
+      actionButton.disabled = user.id === currentUserId;
       actionButton.addEventListener("click", () => updateUserAccess(user, !suspended, actionButton));
       actionCell.append(actionButton);
       row.append(actionCell);
@@ -165,6 +171,7 @@
     }
 
     client = window.supabase.createClient(config.url, config.publishableKey);
+    signOutButton.disabled = false;
     const { data, error } = await client.auth.getSession();
     if (error) {
       showMessage(error.message, "error");
@@ -174,6 +181,7 @@
       window.location.replace("index.html");
       return;
     }
+    currentUserId = data.session.user.id;
 
     try {
       await invokeAdmin({ action: "check" });
@@ -206,5 +214,7 @@
     }
   });
 
-  start();
+  start().catch((error) => {
+    showMessage(error.message || "Could not initialize the admin page.", "error");
+  });
 })();
