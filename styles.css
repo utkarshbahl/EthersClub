@@ -48,6 +48,10 @@ input:focus-visible {
   padding: 28px;
 }
 
+.filter-defs {
+  position: absolute;
+}
+
 .sign-in-panel {
   position: relative;
   display: flex;
@@ -56,20 +60,23 @@ input:focus-visible {
   align-items: center;
   overflow: hidden;
   padding: 50px 68px;
-  border: 1px solid rgba(255, 255, 255, 0.36);
+  border: 1px solid transparent;
   border-radius: 27px;
   background:
-    linear-gradient(142deg, rgba(255, 255, 255, 0.18), rgba(255, 255, 255, 0.045) 23%, rgba(255, 255, 255, 0.012) 53%, rgba(255, 255, 255, 0.09)),
-    rgba(34, 34, 34, 0.2);
+    radial-gradient(ellipse 43% 34% at 6% 17%, rgba(92, 224, 242, 0.25), transparent 82%) padding-box,
+    radial-gradient(ellipse 42% 29% at 66% 4%, rgba(255, 196, 137, 0.23), transparent 82%) padding-box,
+    radial-gradient(ellipse 37% 33% at 98% 90%, rgba(160, 119, 239, 0.21), transparent 83%) padding-box,
+    linear-gradient(145deg, rgba(255, 255, 255, 0.105), rgba(255, 255, 255, 0.018) 32%, rgba(255, 255, 255, 0.008) 68%, rgba(255, 255, 255, 0.065)) padding-box,
+    linear-gradient(135deg, rgba(255, 255, 255, 0.72), rgba(255, 255, 255, 0.17) 20%, rgba(255, 255, 255, 0.07) 58%, rgba(255, 255, 255, 0.54)) border-box;
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.53),
-    inset 1px 0 0 rgba(255, 255, 255, 0.2),
-    inset -1px 0 0 rgba(255, 255, 255, 0.12),
-    inset 0 -1px 0 rgba(255, 255, 255, 0.19),
-    0 34px 100px rgba(0, 0, 0, 0.78),
-    0 0 34px rgba(255, 255, 255, 0.045);
-  -webkit-backdrop-filter: blur(27px) saturate(185%);
-  backdrop-filter: blur(27px) saturate(185%);
+    inset 0 1px 0 rgba(255, 255, 255, 0.68),
+    inset 1px 0 0 rgba(255, 255, 255, 0.24),
+    inset -1px 0 0 rgba(255, 255, 255, 0.17),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.28),
+    0 34px 100px rgba(0, 0, 0, 0.8),
+    0 0 42px rgba(255, 255, 255, 0.07);
+  -webkit-backdrop-filter: blur(24px) saturate(190%) contrast(1.08);
+  backdrop-filter: blur(24px) saturate(190%) contrast(1.08);
 }
 
 .sign-in-panel::before,
@@ -83,15 +90,17 @@ input:focus-visible {
 
 .sign-in-panel::before {
   background:
-    radial-gradient(ellipse 80% 34% at 0% 0%, rgba(255, 255, 255, 0.2), transparent 75%),
-    linear-gradient(118deg, rgba(255, 255, 255, 0.095), transparent 22% 76%, rgba(255, 255, 255, 0.07)),
-    radial-gradient(ellipse 70% 22% at 100% 100%, rgba(255, 255, 255, 0.085), transparent 78%);
+    radial-gradient(ellipse 67% 26% at 5% 0%, rgba(255, 255, 255, 0.42), transparent 76%),
+    linear-gradient(113deg, transparent 9%, rgba(115, 232, 247, 0.16) 14%, rgba(255, 255, 255, 0.18) 17%, transparent 27% 76%, rgba(222, 203, 255, 0.15) 86%, transparent 94%),
+    radial-gradient(ellipse 45% 24% at 66% 4%, rgba(255, 229, 188, 0.25), transparent 82%),
+    linear-gradient(180deg, transparent 76%, rgba(255, 130, 151, 0.12) 89%, rgba(177, 130, 255, 0.15) 98%);
+  filter: url("#glass-refraction");
   mix-blend-mode: screen;
 }
 
 .sign-in-panel::after {
   inset: 1px;
-  opacity: 0.11;
+  opacity: 0.045;
   background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.24'/%3E%3C/svg%3E");
 }
 
@@ -168,12 +177,15 @@ input:focus-visible {
   width: 100%;
   height: 42px;
   padding: 0 13px;
-  border: 1px solid rgba(255, 255, 255, 0.19);
-  border-radius: 8px;
-  background: rgba(0, 0, 0, 0.19);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.035);
   color: white;
   font-size: 0.77rem;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
   transition: border-color 160ms ease, background 160ms ease;
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
 }
 
 .text-field::placeholder {
@@ -181,8 +193,8 @@ input:focus-visible {
 }
 
 .text-field:focus {
-  border-color: rgba(255, 255, 255, 0.6);
-  background: rgba(0, 0, 0, 0.31);
+  border-color: rgba(255, 255, 255, 0.72);
+  background: rgba(255, 255, 255, 0.075);
   outline: none;
 }
 
@@ -283,14 +295,19 @@ input:focus-visible {
   align-items: center;
   justify-content: space-between;
   padding: 0 15px;
-  border: 1px solid rgba(255, 255, 255, 0.82);
-  border-radius: 8px;
-  background: linear-gradient(180deg, #fff, #d9d9d9);
+  border: 1px solid rgba(255, 255, 255, 0.68);
+  border-radius: 999px;
+  background: linear-gradient(105deg, rgba(255, 255, 255, 0.92), rgba(241, 241, 241, 0.78));
   color: #111;
   font-size: 0.75rem;
   font-weight: 600;
   cursor: pointer;
   transition: filter 150ms ease, transform 150ms ease;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.82),
+    0 5px 22px rgba(255, 255, 255, 0.09);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
 }
 
 .primary-button:hover {
@@ -384,13 +401,16 @@ input:focus-visible {
   align-items: center;
   justify-content: center;
   gap: 8px;
-  border: 1px solid rgba(255, 255, 255, 0.21);
-  border-radius: 8px;
-  background: rgba(255, 255, 255, 0.065);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.075);
   color: rgba(255, 255, 255, 0.94);
   font-size: 0.7rem;
   cursor: pointer;
   transition: background 150ms ease, border-color 150ms ease;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.13);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
 }
 
 .social-button:hover {
