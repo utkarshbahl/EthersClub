@@ -1,5 +1,5 @@
-// Use your Supabase project's URL and anon/public key. Never use a service_role key here.
+// Add the Project URL and publishable key from Supabase. Never use a secret/service_role key here.
 window.ETHERSCLUB_SUPABASE = {
   url: "",
-  anonKey: "",
+  publishableKey: "",
 };

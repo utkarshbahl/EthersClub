@@ -60,7 +60,7 @@
 
   const getClient = () => {
     if (supabaseClient) return supabaseClient;
-    if (!window.supabase || !config?.url || !config?.anonKey) {
+    if (!window.supabase || !config?.url || !config?.publishableKey) {
       setMessage(
         "Connect your Supabase project in supabase-config.js to enable sign in.",
         "error",
@@ -68,7 +68,7 @@
       return null;
     }
 
-    supabaseClient = window.supabase.createClient(config.url, config.anonKey, {
+    supabaseClient = window.supabase.createClient(config.url, config.publishableKey, {
       auth: {
         storage: authStorage,
         persistSession: true,
@@ -279,7 +279,7 @@
     });
   });
 
-  if (config?.url && config?.anonKey && window.supabase) {
+  if (config?.url && config?.publishableKey && window.supabase) {
     getClient();
   }
 })();
