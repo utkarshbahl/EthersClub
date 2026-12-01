@@ -170,7 +170,26 @@
       return;
     }
 
-    client = window.supabase.createClient(config.url, config.publishableKey);
+    const authStorage = {
+      async getItem(key) {
+        return window.localStorage.getItem(key) ?? window.sessionStorage.getItem(key);
+      },
+      async setItem(key, value) {
+        const useLocalStorage =
+          window.localStorage.getItem("ethersclub-remember") !== "false";
+        const destination = useLocalStorage ? window.localStorage : window.sessionStorage;
+        const other = useLocalStorage ? window.sessionStorage : window.localStorage;
+        other.removeItem(key);
+        destination.setItem(key, value);
+      },
+      async removeItem(key) {
+        window.localStorage.removeItem(key);
+        window.sessionStorage.removeItem(key);
+      },
+    };
+    client = window.supabase.createClient(config.url, config.publishableKey, {
+      auth: { storage: authStorage },
+    });
     signOutButton.disabled = false;
     const { data, error } = await client.auth.getSession();
     if (error) {
