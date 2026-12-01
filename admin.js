@@ -95,7 +95,7 @@
       const statusCell = document.createElement("td");
       const status = document.createElement("span");
       status.className = `admin-status${suspended ? " is-suspended" : ""}`;
-      status.textContent = suspended ? "Suspended" : "Active";
+      status.textContent = suspended ? "Sign-in blocked" : "Active";
       statusCell.append(status);
       row.append(statusCell);
 
@@ -103,7 +103,7 @@
       const actionButton = document.createElement("button");
       actionButton.className = "admin-row-action";
       actionButton.type = "button";
-      actionButton.textContent = suspended ? "Restore access" : "Suspend 30 days";
+      actionButton.textContent = suspended ? "Lift ban" : "Ban sign-in 30 days";
       actionButton.disabled = user.id === currentUserId;
       actionButton.addEventListener("click", () => updateUserAccess(user, !suspended, actionButton));
       actionCell.append(actionButton);
@@ -143,7 +143,7 @@
   const updateUserAccess = async (user, shouldSuspend, button) => {
     if (
       shouldSuspend &&
-      !window.confirm(`Suspend ${user.email || user.phone || "this account"} for 30 days?`)
+      !window.confirm(`Block sign-in for ${user.email || user.phone || "this account"} for 30 days?`)
     ) {
       return;
     }

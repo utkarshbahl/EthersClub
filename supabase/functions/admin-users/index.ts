@@ -67,7 +67,11 @@ Deno.serve(async (request: Request) => {
 
   let body: AdminRequest;
   try {
-    body = await request.json();
+    const parsedBody: unknown = await request.json();
+    if (!parsedBody || typeof parsedBody !== "object" || Array.isArray(parsedBody)) {
+      return respond({ error: "A valid JSON request body is required." }, 400);
+    }
+    body = parsedBody as AdminRequest;
   } catch {
     return respond({ error: "A valid JSON request body is required." }, 400);
   }
