@@ -1,27 +1,17 @@
 (() => {
   const config = window.ETHERSCLUB_SUPABASE;
   const emailForm = document.getElementById("emailForm");
-  const phoneForm = document.getElementById("phoneForm");
-  const verifyForm = document.getElementById("verifyForm");
   const emailInput = document.getElementById("emailInput");
   const passwordInput = document.getElementById("passwordInput");
-  const phoneInput = document.getElementById("phoneInput");
-  const codeInput = document.getElementById("codeInput");
   const rememberMe = document.getElementById("rememberMe");
   const formMessage = document.getElementById("formMessage");
   const formTitle = document.getElementById("form-title");
   const emailSubmit = document.getElementById("emailSubmit");
   const signupToggle = document.getElementById("toggleSignup");
-  const phoneTab = document.getElementById("phoneTab");
-  const emailTab = document.getElementById("emailTab");
-  const tabs = document.querySelectorAll(".method-tab");
-  const emailMethod = document.getElementById("emailMethod");
-  const phoneMethod = document.getElementById("phoneMethod");
   const rememberPreferenceKey = "ethersclub-remember";
 
   let supabaseClient = null;
   let isSignup = false;
-  let pendingPhone = "";
   const authStorageKeys = new Set();
 
   rememberMe.checked =
@@ -108,24 +98,6 @@
     }
   };
 
-  const setMethod = (method) => {
-    const isPhone = method === "phone";
-    emailMethod.hidden = isPhone;
-    phoneMethod.hidden = !isPhone;
-    emailTab.classList.toggle("is-active", !isPhone);
-    phoneTab.classList.toggle("is-active", isPhone);
-    emailTab.setAttribute("aria-selected", String(!isPhone));
-    phoneTab.setAttribute("aria-selected", String(isPhone));
-    verifyForm.hidden = true;
-    phoneForm.hidden = false;
-    pendingPhone = "";
-    setMessage("");
-  };
-
-  tabs.forEach((tab) => {
-    tab.addEventListener("click", () => setMethod(tab.dataset.method));
-  });
-
   emailForm.addEventListener("submit", (event) => {
     event.preventDefault();
     const submitButton = emailForm.querySelector('button[type="submit"]');
@@ -154,75 +126,10 @@
     });
   });
 
-  phoneForm.addEventListener("submit", (event) => {
-    event.preventDefault();
-    pendingPhone = phoneInput.value.trim();
-    const submitButton = phoneForm.querySelector('button[type="submit"]');
-
-    runAuthAction(submitButton, async (client) => {
-      const { error } = await client.auth.signInWithOtp({
-        phone: pendingPhone,
-        options: { shouldCreateUser: isSignup },
-      });
-      if (!error) {
-        phoneForm.hidden = true;
-        verifyForm.hidden = false;
-        document.getElementById("codeHint").textContent =
-          `We sent a code to ${pendingPhone}.`;
-        codeInput.focus();
-        setMessage("Verification code sent.", "success");
-      }
-      return { error };
-    });
-  });
-
-  verifyForm.addEventListener("submit", (event) => {
-    event.preventDefault();
-    const submitButton = verifyForm.querySelector('button[type="submit"]');
-
-    runAuthAction(submitButton, async (client) => {
-      const { error } = await client.auth.verifyOtp({
-        phone: pendingPhone,
-        token: codeInput.value.trim(),
-        type: "sms",
-      });
-      return { error };
-    });
-  });
-
-  document.getElementById("resendCode").addEventListener("click", () => {
-    const resendButton = document.getElementById("resendCode");
-    runAuthAction(resendButton, async (client) => {
-      const { error } = await client.auth.signInWithOtp({
-        phone: pendingPhone,
-        options: { shouldCreateUser: isSignup },
-      });
-      if (!error) setMessage("A new verification code was sent.", "success");
-      return { error };
-    });
-  });
-
-  document.getElementById("changeNumber").addEventListener("click", () => {
-    verifyForm.hidden = true;
-    phoneForm.hidden = false;
-    codeInput.value = "";
-    phoneInput.focus();
-    setMessage("");
-  });
-
   document.getElementById("googleSignIn").addEventListener("click", (event) => {
     runAuthAction(event.currentTarget, (client) =>
       client.auth.signInWithOAuth({
         provider: "google",
-        options: { redirectTo: window.location.href },
-      }),
-    );
-  });
-
-  document.getElementById("appleSignIn").addEventListener("click", (event) => {
-    runAuthAction(event.currentTarget, (client) =>
-      client.auth.signInWithOAuth({
-        provider: "apple",
         options: { redirectTo: window.location.href },
       }),
     );
