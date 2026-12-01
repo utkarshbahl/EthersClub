@@ -12,29 +12,9 @@
     <script defer src="script.js"></script>
   </head>
   <body>
-    <svg class="filter-defs" width="0" height="0" aria-hidden="true" focusable="false">
-      <defs>
-        <filter id="glass-refraction" x="-5%" y="-5%" width="110%" height="110%">
-          <feTurbulence
-            type="fractalNoise"
-            baseFrequency=".004 .009"
-            numOctaves="1"
-            seed="3"
-            result="ripple"
-          />
-          <feDisplacementMap
-            in="SourceGraphic"
-            in2="ripple"
-            scale="3"
-            xChannelSelector="R"
-            yChannelSelector="G"
-          />
-        </filter>
-      </defs>
-    </svg>
     <main class="page-shell">
       <section class="sign-in-panel" aria-labelledby="form-title">
-        <div class="form-wrap">
+          <div class="form-wrap">
           <div class="form-heading">
             <h2 id="form-title">Sign in</h2>
             <p class="form-intro">Welcome back. Enter your details to continue.</p>
@@ -199,7 +179,7 @@
             By continuing, you agree to our <a href="#terms">Terms</a> and
             <a href="#privacy">Privacy Policy</a>.
           </p>
-        </div>
+          </div>
       </section>
     </main>
   </body>
