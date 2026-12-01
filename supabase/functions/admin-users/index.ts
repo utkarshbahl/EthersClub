@@ -113,7 +113,10 @@ Deno.serve(async (request: Request) => {
     if (!body.userId || typeof body.banned !== "boolean") {
       return respond({ error: "A user ID and access state are required." }, 400);
     }
-    if (body.userId === authData.user.id) {
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(body.userId)) {
+      return respond({ error: "The user ID is invalid." }, 400);
+    }
+    if (body.userId.toLowerCase() === authData.user.id.toLowerCase()) {
       return respond({ error: "You cannot suspend your own admin account." }, 400);
     }
 
