@@ -42,10 +42,21 @@ input:focus-visible {
 }
 
 .page-shell {
+  position: relative;
+  z-index: 1;
   display: grid;
   min-height: 100vh;
   place-items: center;
   padding: 28px;
+}
+
+.background-doodles {
+  position: fixed;
+  z-index: 0;
+  inset: 0;
+  background: url("dandelion-doodles.svg") center / cover no-repeat;
+  opacity: 0.48;
+  pointer-events: none;
 }
 
 .sign-in-panel {
