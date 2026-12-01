@@ -79,7 +79,7 @@
 
     supabaseClient.auth.onAuthStateChange((event) => {
       if (event === "SIGNED_IN") {
-        setMessage("You’re signed in. Welcome to EthersClub.", "success");
+        setMessage("You’re signed in.", "success");
       }
     });
 
@@ -135,7 +135,7 @@
         if (!data.session) {
           setMessage("Check your inbox for a link to confirm your email.", "success");
         } else {
-          setMessage("Your account is ready. Welcome to EthersClub.", "success");
+          setMessage("Your account is ready.", "success");
         }
         return { error: null };
       }
