@@ -54,8 +54,8 @@ input:focus-visible {
   position: fixed;
   z-index: 0;
   inset: 0;
-  background: url("holographic-dandelions.svg") center / cover no-repeat;
-  opacity: 0.82;
+  background: url("doodle-collage.svg") center / cover no-repeat;
+  opacity: 0.9;
   pointer-events: none;
 }
 
