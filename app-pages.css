@@ -1,0 +1,288 @@
+.portal-shell {
+  display: grid;
+  min-height: 100vh;
+  place-items: center;
+  padding: 28px;
+}
+
+.portal-card {
+  width: min(100%, 760px);
+  padding: clamp(28px, 5vw, 56px);
+  border: 1px solid #e8e8e8;
+  border-radius: 20px;
+  background: #fff;
+  box-shadow: 0 24px 72px rgba(0, 0, 0, 0.4);
+}
+
+.portal-card h1 {
+  margin: 0;
+  color: #111;
+  font-size: clamp(2rem, 5vw, 3.4rem);
+  font-weight: 700;
+  letter-spacing: -0.045em;
+}
+
+.portal-card p {
+  color: #444;
+  line-height: 1.6;
+}
+
+.portal-intro {
+  max-width: 520px;
+  margin: 14px 0 28px;
+}
+
+.portal-user {
+  margin: 0 0 22px;
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+.portal-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-top: 30px;
+}
+
+.portal-button {
+  min-height: 42px;
+  padding: 0 16px;
+  border: 1px solid #111;
+  border-radius: 8px;
+  background: #111;
+  color: #fff;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.portal-button:hover {
+  background: #333;
+}
+
+.portal-button:disabled {
+  cursor: wait;
+  opacity: 0.6;
+}
+
+.portal-button-secondary {
+  background: #fff;
+  color: #111;
+}
+
+.portal-button-secondary:hover {
+  background: #f2f2f2;
+}
+
+.portal-link {
+  color: #111;
+  font-size: 0.82rem;
+  font-weight: 700;
+  text-underline-offset: 3px;
+}
+
+.portal-message {
+  min-height: 1.5em;
+  margin: 18px 0 0;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.portal-message[data-kind="error"] {
+  color: #a32626;
+}
+
+.portal-message[data-kind="success"] {
+  color: #216b38;
+}
+
+.admin-card {
+  width: min(100%, 1120px);
+  padding: clamp(22px, 4vw, 42px);
+}
+
+.admin-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 24px;
+}
+
+.admin-heading h1 {
+  font-size: clamp(1.8rem, 4vw, 2.7rem);
+}
+
+.admin-heading .portal-intro {
+  margin-bottom: 0;
+}
+
+.admin-heading .portal-actions {
+  flex-shrink: 0;
+  margin-top: 0;
+}
+
+.admin-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 28px 0 14px;
+}
+
+.admin-search {
+  width: min(100%, 360px);
+  height: 42px;
+  padding: 0 12px;
+  border: 1px solid #d5d5d5;
+  border-radius: 8px;
+  background: #fff;
+  color: #111;
+  font-size: 0.84rem;
+}
+
+.admin-search:focus {
+  border-color: #555;
+  outline: none;
+}
+
+.admin-page-count {
+  margin: 0;
+  color: #555;
+  font-size: 0.8rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.admin-table-wrap {
+  overflow-x: auto;
+  border: 1px solid #e5e5e5;
+  border-radius: 10px;
+}
+
+.admin-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.admin-table th,
+.admin-table td {
+  padding: 13px 14px;
+  border-bottom: 1px solid #e9e9e9;
+  font-size: 0.78rem;
+  vertical-align: middle;
+}
+
+.admin-table th {
+  background: #f5f5f5;
+  color: #333;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.admin-table td {
+  color: #222;
+}
+
+.admin-table tr:last-child td {
+  border-bottom: 0;
+}
+
+.admin-user-id {
+  display: block;
+  margin-top: 4px;
+  color: #777;
+  font-size: 0.68rem;
+}
+
+.admin-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.admin-status::before {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #328248;
+  content: "";
+}
+
+.admin-status.is-suspended::before {
+  background: #a32626;
+}
+
+.admin-row-action {
+  min-height: 34px;
+  padding: 0 10px;
+  border: 1px solid #b8b8b8;
+  border-radius: 7px;
+  background: #fff;
+  color: #222;
+  font-size: 0.72rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.admin-row-action:hover {
+  border-color: #111;
+}
+
+.admin-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.admin-pagination .portal-actions {
+  margin-top: 0;
+}
+
+.admin-empty {
+  padding: 28px !important;
+  color: #666 !important;
+  text-align: center;
+}
+
+.portal-shell button:focus-visible,
+.portal-shell a:focus-visible,
+.portal-shell input:focus-visible {
+  outline-color: #111;
+}
+
+@media (max-width: 680px) {
+  .portal-shell {
+    padding: 16px;
+  }
+
+  .portal-card {
+    padding: 26px 20px;
+    border-radius: 16px;
+  }
+
+  .admin-heading,
+  .admin-toolbar {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .admin-heading .portal-actions {
+    margin-top: 18px;
+  }
+
+  .admin-search {
+    width: 100%;
+  }
+
+  .admin-page-count {
+    white-space: normal;
+  }
+}

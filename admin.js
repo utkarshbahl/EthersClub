@@ -1,0 +1,210 @@
+(() => {
+  const config = window.ETHERSCLUB_SUPABASE;
+  const adminMessage = document.getElementById("adminMessage");
+  const adminContent = document.getElementById("adminContent");
+  const userRows = document.getElementById("userRows");
+  const userSearch = document.getElementById("userSearch");
+  const pageCount = document.getElementById("pageCount");
+  const resultCount = document.getElementById("resultCount");
+  const previousPageButton = document.getElementById("previousPage");
+  const nextPageButton = document.getElementById("nextPage");
+  const refreshButton = document.getElementById("refreshUsers");
+  const signOutButton = document.getElementById("signOut");
+  const pageSize = 25;
+
+  let client = null;
+  let currentPage = 1;
+  let hasMore = false;
+  let users = [];
+
+  const showMessage = (message, kind = "") => {
+    adminMessage.textContent = message;
+    if (kind) {
+      adminMessage.dataset.kind = kind;
+    } else {
+      delete adminMessage.dataset.kind;
+    }
+  };
+
+  const invokeAdmin = async (body) => {
+    const { data, error } = await client.functions.invoke("admin-users", { body });
+    if (error) {
+      throw new Error(
+        "Admin request failed. Check that the admin-users function is deployed and your account is on the admin allow-list.",
+      );
+    }
+    if (data?.error) {
+      throw new Error(data.error);
+    }
+    return data;
+  };
+
+  const formatDate = (value) => {
+    if (!value) return "—";
+    const date = new Date(value);
+    return Number.isNaN(date.getTime())
+      ? "—"
+      : new Intl.DateTimeFormat(undefined, { dateStyle: "medium" }).format(date);
+  };
+
+  const isSuspended = (user) =>
+    Boolean(user.bannedUntil && new Date(user.bannedUntil).getTime() > Date.now());
+
+  const addCell = (row, value) => {
+    const cell = document.createElement("td");
+    cell.textContent = value;
+    row.append(cell);
+    return cell;
+  };
+
+  const renderUsers = () => {
+    const query = userSearch.value.trim().toLowerCase();
+    const filteredUsers = users.filter((user) =>
+      `${user.email || ""} ${user.phone || ""}`.toLowerCase().includes(query),
+    );
+    userRows.replaceChildren();
+
+    if (filteredUsers.length === 0) {
+      const row = document.createElement("tr");
+      const cell = document.createElement("td");
+      cell.className = "admin-empty";
+      cell.colSpan = 5;
+      cell.textContent = users.length ? "No matching users on this page." : "No users found.";
+      row.append(cell);
+      userRows.append(row);
+    }
+
+    filteredUsers.forEach((user) => {
+      const row = document.createElement("tr");
+      const accountCell = addCell(row, user.email || user.phone || "No email or phone");
+      const userId = document.createElement("span");
+      userId.className = "admin-user-id";
+      userId.textContent = user.id;
+      accountCell.append(userId);
+
+      addCell(row, formatDate(user.createdAt));
+      addCell(row, formatDate(user.lastSignInAt));
+
+      const suspended = isSuspended(user);
+      const statusCell = document.createElement("td");
+      const status = document.createElement("span");
+      status.className = `admin-status${suspended ? " is-suspended" : ""}`;
+      status.textContent = suspended ? "Suspended" : "Active";
+      statusCell.append(status);
+      row.append(statusCell);
+
+      const actionCell = document.createElement("td");
+      const actionButton = document.createElement("button");
+      actionButton.className = "admin-row-action";
+      actionButton.type = "button";
+      actionButton.textContent = suspended ? "Restore access" : "Suspend 30 days";
+      actionButton.disabled = user.id === client.auth.getSession.user?.id;
+      actionButton.addEventListener("click", () => updateUserAccess(user, !suspended, actionButton));
+      actionCell.append(actionButton);
+      row.append(actionCell);
+      userRows.append(row);
+    });
+
+    pageCount.textContent = `Page ${currentPage}`;
+    resultCount.textContent = `${filteredUsers.length} of ${users.length} users shown`;
+    previousPageButton.disabled = currentPage <= 1;
+    nextPageButton.disabled = !hasMore;
+  };
+
+  const loadUsers = async () => {
+    refreshButton.disabled = true;
+    previousPageButton.disabled = true;
+    nextPageButton.disabled = true;
+    showMessage("Loading users…");
+    try {
+      const result = await invokeAdmin({
+        action: "list",
+        page: currentPage,
+        perPage: pageSize,
+      });
+      users = result.users;
+      hasMore = result.hasMore;
+      adminContent.hidden = false;
+      showMessage("");
+      renderUsers();
+    } catch (error) {
+      showMessage(error.message || "Could not load users.", "error");
+    } finally {
+      refreshButton.disabled = false;
+    }
+  };
+
+  const updateUserAccess = async (user, shouldSuspend, button) => {
+    if (
+      shouldSuspend &&
+      !window.confirm(`Suspend ${user.email || user.phone || "this account"} for 30 days?`)
+    ) {
+      return;
+    }
+
+    button.disabled = true;
+    showMessage(shouldSuspend ? "Suspending account…" : "Restoring account…");
+    try {
+      await invokeAdmin({
+        action: "set_ban",
+        userId: user.id,
+        banned: shouldSuspend,
+      });
+      showMessage("Account access updated.", "success");
+      await loadUsers();
+    } catch (error) {
+      button.disabled = false;
+      showMessage(error.message || "Could not update account access.", "error");
+    }
+  };
+
+  const start = async () => {
+    if (!window.supabase || !config?.url || !config?.publishableKey) {
+      showMessage("Supabase is not configured. Check supabase-config.js and reload.", "error");
+      return;
+    }
+
+    client = window.supabase.createClient(config.url, config.publishableKey);
+    const { data, error } = await client.auth.getSession();
+    if (error) {
+      showMessage(error.message, "error");
+      return;
+    }
+    if (!data.session) {
+      window.location.replace("index.html");
+      return;
+    }
+
+    try {
+      await invokeAdmin({ action: "check" });
+      await loadUsers();
+    } catch (requestError) {
+      showMessage(requestError.message || "Administrator access could not be verified.", "error");
+    }
+  };
+
+  userSearch.addEventListener("input", renderUsers);
+  previousPageButton.addEventListener("click", () => {
+    if (currentPage > 1) {
+      currentPage -= 1;
+      loadUsers();
+    }
+  });
+  nextPageButton.addEventListener("click", () => {
+    if (hasMore) {
+      currentPage += 1;
+      loadUsers();
+    }
+  });
+  refreshButton.addEventListener("click", loadUsers);
+  signOutButton.addEventListener("click", async () => {
+    signOutButton.disabled = true;
+    const { error } = await client.auth.signOut();
+    if (error) {
+      showMessage(error.message, "error");
+      signOutButton.disabled = false;
+    }
+  });
+
+  start();
+})();

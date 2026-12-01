@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#030303" />
+    <meta name="description" content="EthersClub user administration." />
+    <title>Admin</title>
+    <link rel="stylesheet" href="styles.css" />
+    <link rel="stylesheet" href="app-pages.css" />
+    <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script defer src="supabase-config.js"></script>
+    <script defer src="admin.js"></script>
+  </head>
+  <body>
+    <main class="portal-shell">
+      <section class="portal-card admin-card" aria-labelledby="admin-title">
+        <header class="admin-heading">
+          <div>
+            <h1 id="admin-title">Users</h1>
+            <p class="portal-intro">View accounts and manage access.</p>
+          </div>
+          <div class="portal-actions">
+            <a class="portal-link" href="coming-soon.html">Back</a>
+            <button class="portal-button portal-button-secondary" id="signOut" type="button">
+              Sign out
+            </button>
+          </div>
+        </header>
+
+        <p id="adminMessage" class="portal-message" role="status" aria-live="polite">
+          Verifying administrator access…
+        </p>
+
+        <div id="adminContent" hidden>
+          <div class="admin-toolbar">
+            <input
+              class="admin-search"
+              id="userSearch"
+              type="search"
+              placeholder="Filter this page by email or phone"
+              aria-label="Filter users on this page"
+            />
+            <p class="admin-page-count" id="pageCount"></p>
+          </div>
+
+          <div class="admin-table-wrap">
+            <table class="admin-table">
+              <thead>
+                <tr>
+                  <th scope="col">Account</th>
+                  <th scope="col">Joined</th>
+                  <th scope="col">Last sign-in</th>
+                  <th scope="col">Access</th>
+                  <th scope="col">Manage</th>
+                </tr>
+              </thead>
+              <tbody id="userRows"></tbody>
+            </table>
+          </div>
+
+          <div class="admin-pagination">
+            <p class="admin-page-count" id="resultCount" aria-live="polite"></p>
+            <div class="portal-actions">
+              <button
+                class="portal-button portal-button-secondary"
+                id="previousPage"
+                type="button"
+                disabled
+              >
+                Previous
+              </button>
+              <button class="portal-button" id="nextPage" type="button" disabled>
+                Next
+              </button>
+              <button
+                class="portal-button portal-button-secondary"
+                id="refreshUsers"
+                type="button"
+              >
+                Refresh
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </body>
+</html>

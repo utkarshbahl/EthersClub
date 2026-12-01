@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#030303" />
+    <meta name="description" content="EthersClub is coming soon." />
+    <title>Coming soon</title>
+    <link rel="stylesheet" href="styles.css" />
+    <link rel="stylesheet" href="app-pages.css" />
+    <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script defer src="supabase-config.js"></script>
+    <script defer src="coming-soon.js"></script>
+  </head>
+  <body>
+    <main class="portal-shell">
+      <section class="portal-card" aria-labelledby="coming-title">
+        <h1 id="coming-title">Coming soon.</h1>
+        <p class="portal-intro">
+          We’re getting things ready. Your EthersClub experience is on its way.
+        </p>
+        <p class="portal-user">Signed in as <span id="currentUser">Loading…</span></p>
+        <p id="pageMessage" class="portal-message" role="status" aria-live="polite"></p>
+        <div class="portal-actions">
+          <a class="portal-link" href="admin.html">Admin</a>
+          <button class="portal-button portal-button-secondary" id="signOut" type="button">
+            Sign out
+          </button>
+        </div>
+      </section>
+    </main>
+  </body>
+</html>

@@ -77,9 +77,9 @@
       },
     });
 
-    supabaseClient.auth.onAuthStateChange((event) => {
-      if (event === "SIGNED_IN") {
-        setMessage("You’re signed in.", "success");
+    supabaseClient.auth.onAuthStateChange((event, session) => {
+      if (session && (event === "INITIAL_SESSION" || event === "SIGNED_IN")) {
+        window.location.replace("coming-soon.html");
       }
     });
 
