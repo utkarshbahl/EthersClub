@@ -9,4 +9,4 @@ supabase db push --remote
 supabase functions deploy restaurant-management
 ```
 
-The function uses the Supabase-provided service role and anon keys. Configure the `ADMIN_USER_IDS` function secret with the platform administrator's Supabase Auth user ID; it is also used by the existing `admin-users` function. Managers must already have an EthersClub account. A platform admin can create a restaurant and assign a manager by that account's email in `admin.html`.
+The function uses the Supabase-provided service role and anon keys. Configure the `ADMIN_USER_IDS` function secret with the platform administrator's Supabase Auth user ID; it is also used by the existing `admin-users` function. Managers must already have an EthersClub account. A platform admin can create a restaurant and assign a manager by that account's email at `/admin`.

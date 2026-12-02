@@ -371,7 +371,7 @@
 
   client.auth.onAuthStateChange((event) => {
     if (event === "SIGNED_OUT") {
-      window.setTimeout(() => window.location.replace("index.html"), 0);
+      window.setTimeout(() => window.location.replace("/"), 0);
     }
   });
 
@@ -381,7 +381,7 @@
       return;
     }
     if (!data.session) {
-      window.location.replace("index.html");
+      window.location.replace("/");
       return;
     }
 

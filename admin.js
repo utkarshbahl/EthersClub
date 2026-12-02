@@ -363,7 +363,7 @@
       return;
     }
     if (!data.session) {
-      window.location.replace("index.html");
+      window.location.replace("/");
       return;
     }
     currentUserId = data.session.user.id;
