@@ -12,7 +12,7 @@
   const requestedRestaurant = new URLSearchParams(window.location.search).get("restaurant");
   const postAuthPath =
     requestedRestaurant && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(requestedRestaurant)
-      ? `/${encodeURIComponent(requestedRestaurant)}`
+      ? `/app?restaurant=${encodeURIComponent(requestedRestaurant)}`
       : "/app";
 
   let supabaseClient = null;

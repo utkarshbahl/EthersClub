@@ -17,8 +17,11 @@
   const restaurantDescription = document.getElementById("restaurantDescription");
   const restaurantAboutDescription = document.getElementById("restaurantAboutDescription");
   const pathname = window.location.pathname.replace(/\/+$/, "") || "/";
-  const isRestaurantPicker = pathname === "/app";
-  const restaurantSlug = isRestaurantPicker ? "" : pathname.slice(1);
+  const requestedRestaurantSlug = new URLSearchParams(window.location.search).get("restaurant");
+  const isRestaurantPicker = pathname === "/app" && !requestedRestaurantSlug;
+  const restaurantSlug = pathname === "/app"
+    ? requestedRestaurantSlug || ""
+    : pathname.slice(1);
   const isValidRestaurantSlug = /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(restaurantSlug);
 
   let client = null;
@@ -191,7 +194,7 @@
     restaurants.forEach((restaurant) => {
       const card = document.createElement("a");
       card.className = "restaurant-picker-card";
-      card.href = `/${encodeURIComponent(restaurant.slug)}`;
+      card.href = `/app?restaurant=${encodeURIComponent(restaurant.slug)}`;
 
       const name = document.createElement("h2");
       name.textContent = restaurant.name;
@@ -333,7 +336,7 @@
     selectedRestaurant = result.restaurant;
     menuItems = result.items;
     appBrand.textContent = selectedRestaurant.name;
-    appBrand.href = `/${encodeURIComponent(selectedRestaurant.slug)}`;
+    appBrand.href = `/app?restaurant=${encodeURIComponent(selectedRestaurant.slug)}`;
     restaurantCategory.textContent = selectedRestaurant.category || "RESTAURANT MENU";
     restaurantDescription.textContent = selectedRestaurant.description || "";
     restaurantAboutDescription.textContent =
