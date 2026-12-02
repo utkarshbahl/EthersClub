@@ -11,7 +11,6 @@
   const orderNote = document.getElementById("orderNote");
   const checkoutForm = document.getElementById("checkoutForm");
   const placeOrderButton = document.getElementById("placeOrder");
-  const changeRestaurantLink = document.getElementById("changeRestaurant");
   const addFriendButton = document.getElementById("addFriend");
   const groupOrderSummary = document.getElementById("groupOrderSummary");
   const groupInvite = document.getElementById("groupInvite");
@@ -851,32 +850,6 @@
     refreshCustomerOrders().catch((error) => {
       setMessage(error.message || "Could not refresh order tracking.", "error");
     });
-  });
-
-  changeRestaurantLink.addEventListener("click", async (event) => {
-    event.preventDefault();
-    const hasDraftGroup = groupOrder?.order?.status === "draft";
-    if (
-      (Object.keys(cart.items).length || hasDraftGroup) &&
-      !window.confirm("Switching restaurants will clear this tab's cart. Your collaborators can keep using their invite link. Continue?")
-    ) {
-      return;
-    }
-    if (orderStorageKey) window.localStorage.removeItem(orderStorageKey);
-    window.sessionStorage.removeItem(selectedRestaurantKey);
-    activeGroupOrderId = null;
-    groupOrder = null;
-    selectedRestaurant = null;
-    cart = { restaurantId: null, items: {} };
-    persistCart();
-    showRestaurantPicker = true;
-    window.location.hash = "restaurant-picker";
-    showPage();
-    try {
-      await loadCustomerRestaurants();
-    } catch (error) {
-      setMessage(error.message || "Could not load restaurants.", "error");
-    }
   });
 
   window.setInterval(() => {
