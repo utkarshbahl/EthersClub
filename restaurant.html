@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#030303" />
+    <meta name="description" content="Manage your restaurant profile, menu, and stock." />
+    <title>Restaurant manager</title>
+    <link rel="stylesheet" href="styles.css" />
+    <link rel="stylesheet" href="app-pages.css" />
+    <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script defer src="supabase-config.js"></script>
+    <script defer src="restaurant.js"></script>
+  </head>
+  <body>
+    <div class="background-doodles" aria-hidden="true"></div>
+    <header class="app-header">
+      <a class="app-brand" href="app.html">EthersClub</a>
+      <span class="manager-header-label">Restaurant manager</span>
+      <div class="app-account">
+        <a class="portal-link" href="app.html">Customer view</a>
+        <button class="portal-button portal-button-secondary" id="signOut" type="button" disabled>
+          Sign out
+        </button>
+      </div>
+    </header>
+    <main class="manager-shell">
+      <header class="manager-heading">
+        <div>
+          <p class="app-eyebrow">RESTAURANT OPERATIONS</p>
+          <h1>Manage your restaurant</h1>
+        </div>
+        <label class="manager-selector">
+          <span>Restaurant</span>
+          <select class="admin-search" id="restaurantSelect" disabled>
+            <option value="">Loading restaurants…</option>
+          </select>
+        </label>
+      </header>
+      <p id="managerMessage" class="portal-message" role="status" aria-live="polite">
+        Verifying restaurant access…
+      </p>
+
+      <div id="managerContent" hidden>
+        <section class="manager-card" aria-labelledby="profile-title">
+          <div class="manager-section-heading">
+            <div>
+              <h2 id="profile-title">Restaurant details</h2>
+              <p>Update the public information and contact details for this location.</p>
+            </div>
+          </div>
+          <form id="profileForm" class="manager-form">
+            <label>
+              <span>Name</span>
+              <input class="admin-search" name="name" maxlength="120" required />
+            </label>
+            <label>
+              <span>Type</span>
+              <input class="admin-search" name="category" maxlength="80" />
+            </label>
+            <label>
+              <span>Contact email</span>
+              <input class="admin-search" name="email" type="email" maxlength="254" />
+            </label>
+            <label>
+              <span>Contact phone</span>
+              <input class="admin-search" name="phone" type="tel" maxlength="40" />
+            </label>
+            <label>
+              <span>Currency</span>
+              <input class="admin-search" name="currency" maxlength="3" required />
+            </label>
+            <label class="manager-form-wide">
+              <span>Description</span>
+              <textarea class="admin-search" name="description" maxlength="2000" rows="3"></textarea>
+            </label>
+            <label class="manager-form-wide">
+              <span>Address</span>
+              <input class="admin-search" name="address" maxlength="500" />
+            </label>
+            <button class="portal-button" type="submit">Save restaurant details</button>
+          </form>
+        </section>
+
+        <section class="manager-card" aria-labelledby="menu-title">
+          <div class="manager-section-heading">
+            <div>
+              <h2 id="menu-title">Menu and inventory</h2>
+              <p>Add items, edit prices, track quantity, and control availability.</p>
+            </div>
+            <button class="portal-button" id="newMenuItem" type="button">Add menu item</button>
+          </div>
+          <form id="menuItemForm" class="manager-form" hidden>
+            <input name="itemId" type="hidden" />
+            <label>
+              <span>Item name</span>
+              <input class="admin-search" name="name" maxlength="120" required />
+            </label>
+            <label>
+              <span>Category</span>
+              <input class="admin-search" name="category" maxlength="80" placeholder="Drinks, mains…" />
+            </label>
+            <label>
+              <span>Price</span>
+              <input class="admin-search" name="price" type="number" min="0" max="99999999" step="0.01" required />
+            </label>
+            <label>
+              <span>Quantity in stock</span>
+              <input class="admin-search" name="quantity" type="number" min="0" max="1000000" step="1" required />
+            </label>
+            <label class="manager-form-wide">
+              <span>Description</span>
+              <textarea class="admin-search" name="description" maxlength="1000" rows="2"></textarea>
+            </label>
+            <label class="manager-form-wide">
+              <span>Image URL (HTTPS)</span>
+              <input class="admin-search" name="imageUrl" type="url" maxlength="2048" placeholder="https://…" />
+            </label>
+            <label class="manager-checkbox">
+              <input name="isAvailable" type="checkbox" checked />
+              <span>Available to order</span>
+            </label>
+            <label class="manager-checkbox">
+              <input name="isActive" type="checkbox" checked />
+              <span>Show on menu</span>
+            </label>
+            <div class="manager-form-actions manager-form-wide">
+              <button class="portal-button" type="submit">Save menu item</button>
+              <button class="portal-button portal-button-secondary" id="cancelMenuEdit" type="button">
+                Cancel
+              </button>
+            </div>
+          </form>
+          <div class="admin-table-wrap">
+            <table class="admin-table">
+              <thead>
+                <tr>
+                  <th scope="col">Item</th>
+                  <th scope="col">Category</th>
+                  <th scope="col">Price</th>
+                  <th scope="col">Quantity</th>
+                  <th scope="col">Availability</th>
+                  <th scope="col">Manage</th>
+                </tr>
+              </thead>
+              <tbody id="menuRows"></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+    </main>
+  </body>
+</html>

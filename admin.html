@@ -4,8 +4,8 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#030303" />
-    <meta name="description" content="EthersClub user administration." />
-    <title>Admin</title>
+    <meta name="description" content="EthersClub platform administration." />
+    <title>Platform admin</title>
     <link rel="stylesheet" href="styles.css" />
     <link rel="stylesheet" href="app-pages.css" />
     <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -18,8 +18,8 @@
       <section class="portal-card admin-card" aria-labelledby="admin-title">
         <header class="admin-heading">
           <div>
-            <h1 id="admin-title">Users</h1>
-            <p class="portal-intro">View accounts and manage access.</p>
+            <h1 id="admin-title">Platform admin</h1>
+            <p class="portal-intro">Manage restaurant accounts and website users.</p>
           </div>
           <div class="portal-actions">
             <a class="portal-link" href="app.html">Back</a>
@@ -34,54 +34,123 @@
         </p>
 
         <div id="adminContent" hidden>
-          <div class="admin-toolbar">
-            <input
-              class="admin-search"
-              id="userSearch"
-              type="search"
-              placeholder="Filter this page by email or phone"
-              aria-label="Filter users on this page"
-            />
-            <p class="admin-page-count" id="pageCount"></p>
-          </div>
+          <section class="admin-section" aria-labelledby="restaurants-title">
+            <h2 id="restaurants-title">Restaurants</h2>
+            <p class="admin-section-intro">Create locations and assign a manager account to each one.</p>
+            <form id="restaurantCreateForm" class="admin-form">
+              <label>
+                <span>Restaurant name</span>
+                <input class="admin-search" name="name" maxlength="120" required />
+              </label>
+              <label>
+                <span>Type</span>
+                <input class="admin-search" name="category" maxlength="80" placeholder="Cafe, restaurant, bakery…" />
+              </label>
+              <label>
+                <span>Currency</span>
+                <input class="admin-search" name="currency" maxlength="3" value="USD" required />
+              </label>
+              <label class="admin-form-wide">
+                <span>Description</span>
+                <textarea class="admin-search" name="description" maxlength="2000" rows="2"></textarea>
+              </label>
+              <label class="admin-form-wide">
+                <span>Address</span>
+                <input class="admin-search" name="address" maxlength="500" />
+              </label>
+              <label>
+                <span>Contact email</span>
+                <input class="admin-search" name="email" type="email" maxlength="254" />
+              </label>
+              <label>
+                <span>Contact phone</span>
+                <input class="admin-search" name="phone" type="tel" maxlength="40" />
+              </label>
+              <button class="portal-button" type="submit">Create restaurant</button>
+            </form>
 
-          <div class="admin-table-wrap">
-            <table class="admin-table">
-              <thead>
-                <tr>
-                  <th scope="col">Account</th>
-                  <th scope="col">Joined</th>
-                  <th scope="col">Last sign-in</th>
-                  <th scope="col">Access</th>
-                  <th scope="col">Manage</th>
-                </tr>
-              </thead>
-              <tbody id="userRows"></tbody>
-            </table>
-          </div>
+            <form id="managerAssignForm" class="admin-manager-form">
+              <label>
+                <span>Restaurant</span>
+                <select class="admin-search" id="managerRestaurant" name="restaurantId" required></select>
+              </label>
+              <label>
+                <span>Manager account email</span>
+                <input class="admin-search" name="managerEmail" type="email" maxlength="254" required />
+              </label>
+              <button class="portal-button portal-button-secondary" type="submit">Assign manager</button>
+            </form>
+            <p id="restaurantMessage" class="portal-message" role="status" aria-live="polite"></p>
 
-          <div class="admin-pagination">
-            <p class="admin-page-count" id="resultCount" aria-live="polite"></p>
-            <div class="portal-actions">
-              <button
-                class="portal-button portal-button-secondary"
-                id="previousPage"
-                type="button"
-                disabled
-              >
-                Previous
-              </button>
-              <button class="portal-button" id="nextPage" type="button" disabled>
-                Next
-              </button>
-              <button
-                class="portal-button portal-button-secondary"
-                id="refreshUsers"
-                type="button"
-              >
-                Refresh
-              </button>
+            <div class="admin-table-wrap">
+              <table class="admin-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Restaurant</th>
+                    <th scope="col">Type</th>
+                    <th scope="col">Managers</th>
+                    <th scope="col">Status</th>
+                    <th scope="col">Manage</th>
+                  </tr>
+                </thead>
+                <tbody id="restaurantRows"></tbody>
+              </table>
             </div>
+          </section>
+
+          <section class="admin-section" aria-labelledby="users-title">
+            <h2 id="users-title">Website users</h2>
+            <p class="admin-section-intro">View accounts and manage sign-in access.</p>
+              <div class="admin-toolbar">
+                <input
+                  class="admin-search"
+                  id="userSearch"
+                  type="search"
+                  placeholder="Filter this page by email or phone"
+                  aria-label="Filter users on this page"
+                />
+                <p class="admin-page-count" id="pageCount"></p>
+            </div>
+
+              <div class="admin-table-wrap">
+                <table class="admin-table">
+                  <thead>
+                    <tr>
+                      <th scope="col">Account</th>
+                      <th scope="col">Joined</th>
+                      <th scope="col">Last sign-in</th>
+                      <th scope="col">Access</th>
+                      <th scope="col">Manage</th>
+                    </tr>
+                  </thead>
+                  <tbody id="userRows"></tbody>
+                </table>
+              </div>
+
+              <div class="admin-pagination">
+                <p class="admin-page-count" id="resultCount" aria-live="polite"></p>
+                <div class="portal-actions">
+                  <button
+                    class="portal-button portal-button-secondary"
+                    id="previousPage"
+                    type="button"
+                    disabled
+                  >
+                    Previous
+                  </button>
+                  <button class="portal-button" id="nextPage" type="button" disabled>
+                    Next
+                  </button>
+                  <button
+                    class="portal-button portal-button-secondary"
+                    id="refreshUsers"
+                    type="button"
+                  >
+                    Refresh
+                  </button>
+                </div>
+              </div>
+            </section>
           </div>
         </div>
       </section>

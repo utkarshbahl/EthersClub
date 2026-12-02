@@ -1,0 +1,505 @@
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+
+const corsHeaders = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+};
+
+type RequestBody = {
+  action?: string;
+  restaurantId?: string;
+  itemId?: string;
+  name?: string;
+  description?: string;
+  category?: string;
+  address?: string;
+  phone?: string;
+  email?: string;
+  currency?: string;
+  managerEmail?: string;
+  userId?: string;
+  isActive?: boolean;
+  price?: number;
+  quantity?: number;
+  isAvailable?: boolean;
+  imageUrl?: string;
+};
+
+class RequestError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+  ) {
+    super(message);
+  }
+}
+
+function respond(body: Record<string, unknown>, status = 200) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { ...corsHeaders, "Content-Type": "application/json" },
+  });
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return Boolean(value && typeof value === "object" && !Array.isArray(value));
+}
+
+function requiredText(value: unknown, label: string, maximum: number) {
+  if (typeof value !== "string") {
+    throw new RequestError(`${label} is required.`, 400);
+  }
+  const text = value.trim();
+  if (!text || text.length > maximum) {
+    throw new RequestError(`${label} must be between 1 and ${maximum} characters.`, 400);
+  }
+  return text;
+}
+
+function optionalText(value: unknown, label: string, maximum: number) {
+  if (value === undefined) return undefined;
+  if (typeof value !== "string" || value.trim().length > maximum) {
+    throw new RequestError(`${label} must be 0 to ${maximum} characters.`, 400);
+  }
+  return value.trim();
+}
+
+function requireUuid(value: unknown, label: string) {
+  if (
+    typeof value !== "string" ||
+    !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value)
+  ) {
+    throw new RequestError(`${label} is invalid.`, 400);
+  }
+  return value;
+}
+
+function checkQueryError(error: { message: string } | null, message: string) {
+  if (error) {
+    console.error(message, error.message);
+    throw new RequestError(message, 502);
+  }
+}
+
+async function findUserByEmail(adminClient: ReturnType<typeof createClient>, email: string) {
+  for (let page = 1; page <= 100; page += 1) {
+    const { data, error } = await adminClient.auth.admin.listUsers({ page, perPage: 1000 });
+    if (error) {
+      console.error("Could not look up a restaurant manager:", error.message);
+      throw new RequestError("Could not look up that account.", 502);
+    }
+
+    const user = data.users.find((candidate) => candidate.email?.toLowerCase() === email);
+    if (user) return user;
+    if (data.users.length < 1000) return null;
+  }
+
+  throw new RequestError("Could not finish searching the account directory.", 503);
+}
+
+Deno.serve(async (request: Request) => {
+  if (request.method === "OPTIONS") {
+    return new Response("ok", { headers: corsHeaders });
+  }
+  if (request.method !== "POST") {
+    return respond({ error: "Method not allowed." }, 405);
+  }
+
+  try {
+    const authorization = request.headers.get("Authorization");
+    const accessToken = authorization?.startsWith("Bearer ")
+      ? authorization.slice("Bearer ".length)
+      : "";
+    if (!accessToken) {
+      throw new RequestError("Sign in is required.", 401);
+    }
+
+    const supabaseUrl = Deno.env.get("SUPABASE_URL");
+    const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
+    const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+    if (!supabaseUrl || !anonKey || !serviceRoleKey) {
+      console.error("Required restaurant function environment variables are missing.");
+      throw new RequestError("The restaurant service is not configured.", 500);
+    }
+
+    const authClient = createClient(supabaseUrl, anonKey, {
+      auth: { autoRefreshToken: false, persistSession: false },
+    });
+    const { data: authData, error: authError } = await authClient.auth.getUser(accessToken);
+    if (authError || !authData.user) {
+      throw new RequestError("Your session is invalid or expired. Sign in again.", 401);
+    }
+
+    let parsedBody: unknown;
+    try {
+      parsedBody = await request.json();
+    } catch {
+      throw new RequestError("A valid JSON request body is required.", 400);
+    }
+    if (!isRecord(parsedBody)) {
+      throw new RequestError("A valid JSON request body is required.", 400);
+    }
+    const body = parsedBody as RequestBody;
+    if (typeof body.action !== "string") {
+      throw new RequestError("An action is required.", 400);
+    }
+
+    const serviceClient = createClient(supabaseUrl, serviceRoleKey, {
+      auth: { autoRefreshToken: false, persistSession: false },
+    });
+    const adminIds = (Deno.env.get("ADMIN_USER_IDS") || "")
+      .split(",")
+      .map((id) => id.trim().toLowerCase())
+      .filter(Boolean);
+    const isPlatformAdmin = adminIds.includes(authData.user.id.toLowerCase());
+
+    const requirePlatformAdmin = () => {
+      if (adminIds.length === 0) {
+        console.error("ADMIN_USER_IDS is not configured.");
+        throw new RequestError("Administrator access has not been configured.", 500);
+      }
+      if (!isPlatformAdmin) {
+        throw new RequestError("You are not authorized to manage restaurants.", 403);
+      }
+    };
+
+    const requireRestaurantManager = async (restaurantId: string) => {
+      const { data, error } = await serviceClient
+        .from("restaurant_memberships")
+        .select("role")
+        .eq("restaurant_id", restaurantId)
+        .eq("user_id", authData.user.id)
+        .maybeSingle();
+      checkQueryError(error, "Could not verify restaurant access.");
+      if (data?.role !== "manager") {
+        throw new RequestError("You are not a manager of this restaurant.", 403);
+      }
+    };
+
+    if (body.action === "admin_list_restaurants") {
+      requirePlatformAdmin();
+      const { data: restaurants, error } = await serviceClient
+        .from("restaurants")
+        .select("id, name, slug, category, is_active, created_at")
+        .order("created_at", { ascending: false });
+      checkQueryError(error, "Could not load restaurants.");
+
+      const { data: memberships, error: membershipError } = await serviceClient
+        .from("restaurant_memberships")
+        .select("restaurant_id, user_id, role")
+        .eq("role", "manager");
+      checkQueryError(membershipError, "Could not load restaurant managers.");
+
+      const managerRows = await Promise.all(
+        (memberships || []).map(async (membership) => {
+          const { data, error: userError } = await serviceClient.auth.admin.getUserById(
+            membership.user_id,
+          );
+          if (userError) {
+            console.error("Could not load restaurant manager account:", userError.message);
+            throw new RequestError("Could not load restaurant manager accounts.", 502);
+          }
+          if (!data.user) {
+            throw new RequestError("A restaurant manager account could not be found.", 502);
+          }
+          return {
+            restaurantId: membership.restaurant_id,
+            userId: membership.user_id,
+            email: data.user.email || data.user.phone || data.user.id,
+          };
+        }),
+      );
+      const result = (restaurants || []).map((restaurant) => ({
+        ...restaurant,
+        managers: managerRows.filter((manager) => manager.restaurantId === restaurant.id),
+      }));
+      return respond({ restaurants: result });
+    }
+
+    if (body.action === "admin_create_restaurant") {
+      requirePlatformAdmin();
+      const name = requiredText(body.name, "Restaurant name", 120);
+      const slugBase =
+        name.normalize("NFKD").replace(/[\u0300-\u036f]/g, "")
+          .toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "restaurant";
+      const slug = `${slugBase}-${crypto.randomUUID().slice(0, 8)}`;
+      const restaurant = {
+        name,
+        slug,
+        description: optionalText(body.description, "Description", 2000) || "",
+        category: optionalText(body.category, "Category", 80) || "",
+        address: optionalText(body.address, "Address", 500) || "",
+        phone: optionalText(body.phone, "Phone", 40) || "",
+        email: optionalText(body.email, "Email", 254) || "",
+        currency: (optionalText(body.currency, "Currency", 3) || "USD").toUpperCase(),
+        created_by: authData.user.id,
+      };
+      if (!/^[A-Z]{3}$/.test(restaurant.currency)) {
+        throw new RequestError("Currency must be a three-letter code, such as USD.", 400);
+      }
+
+      const { data, error } = await serviceClient
+        .from("restaurants")
+        .insert(restaurant)
+        .select("id, name, slug, category, is_active, created_at")
+        .single();
+      checkQueryError(error, "Could not create the restaurant.");
+      return respond({ restaurant: data }, 201);
+    }
+
+    if (body.action === "admin_add_manager") {
+      requirePlatformAdmin();
+      const restaurantId = requireUuid(body.restaurantId, "Restaurant ID");
+      const email = requiredText(body.managerEmail, "Manager email", 254).toLowerCase();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        throw new RequestError("Enter a valid manager email address.", 400);
+      }
+      const manager = await findUserByEmail(serviceClient, email);
+      if (!manager) {
+        throw new RequestError("No account has that email. Ask the manager to create an account first.", 404);
+      }
+
+      const { error } = await serviceClient
+        .from("restaurant_memberships")
+        .upsert(
+          {
+            restaurant_id: restaurantId,
+            user_id: manager.id,
+            role: "manager",
+            added_by: authData.user.id,
+          },
+          { onConflict: "restaurant_id,user_id" },
+        );
+      checkQueryError(error, "Could not assign the restaurant manager.");
+      return respond({ assigned: true, manager: { id: manager.id, email } });
+    }
+
+    if (body.action === "admin_remove_manager") {
+      requirePlatformAdmin();
+      const restaurantId = requireUuid(body.restaurantId, "Restaurant ID");
+      const userId = requireUuid(body.userId, "Manager ID");
+      const { data, error } = await serviceClient
+        .from("restaurant_memberships")
+        .delete()
+        .eq("restaurant_id", restaurantId)
+        .eq("user_id", userId)
+        .eq("role", "manager")
+        .select("user_id")
+        .maybeSingle();
+      checkQueryError(error, "Could not remove the restaurant manager.");
+      if (!data) throw new RequestError("Restaurant manager not found.", 404);
+      return respond({ removed: true });
+    }
+
+    if (body.action === "admin_set_restaurant_active") {
+      requirePlatformAdmin();
+      const restaurantId = requireUuid(body.restaurantId, "Restaurant ID");
+      if (typeof body.isActive !== "boolean") {
+        throw new RequestError("A restaurant status is required.", 400);
+      }
+      const { data, error } = await serviceClient
+        .from("restaurants")
+        .update({ is_active: body.isActive })
+        .eq("id", restaurantId)
+        .select("id")
+        .maybeSingle();
+      checkQueryError(error, "Could not update restaurant status.");
+      if (!data) throw new RequestError("Restaurant not found.", 404);
+      return respond({ updated: true });
+    }
+
+    if (body.action === "customer_list_restaurants") {
+      const { data, error } = await serviceClient
+        .from("restaurants")
+        .select("id, name, slug, description, category, currency")
+        .eq("is_active", true)
+        .order("name");
+      checkQueryError(error, "Could not load restaurants.");
+      return respond({ restaurants: data || [] });
+    }
+
+    if (body.action === "customer_list_menu") {
+      const restaurantId = requireUuid(body.restaurantId, "Restaurant ID");
+      const { data: restaurant, error: restaurantError } = await serviceClient
+        .from("restaurants")
+        .select("id, name, currency")
+        .eq("id", restaurantId)
+        .eq("is_active", true)
+        .maybeSingle();
+      checkQueryError(restaurantError, "Could not load this restaurant.");
+      if (!restaurant) throw new RequestError("This restaurant is not available.", 404);
+
+      const { data: items, error } = await serviceClient
+        .from("menu_items")
+        .select("id, name, description, category, price, quantity, is_available, is_active, image_url")
+        .eq("restaurant_id", restaurantId)
+        .eq("is_active", true)
+        .order("category")
+        .order("name");
+      checkQueryError(error, "Could not load this menu.");
+      return respond({ restaurant, items: items || [] });
+    }
+
+    if (body.action === "manager_list_restaurants") {
+      const { data: memberships, error } = await serviceClient
+        .from("restaurant_memberships")
+        .select("restaurant_id")
+        .eq("user_id", authData.user.id)
+        .eq("role", "manager");
+      checkQueryError(error, "Could not load your restaurant access.");
+      const restaurantIds = (memberships || []).map((membership) => membership.restaurant_id);
+      if (restaurantIds.length === 0) return respond({ restaurants: [] });
+
+      const { data: restaurants, error: restaurantError } = await serviceClient
+        .from("restaurants")
+        .select("id, name, slug, description, category, address, phone, email, currency, is_active")
+        .in("id", restaurantIds)
+        .order("name");
+      checkQueryError(restaurantError, "Could not load your restaurants.");
+      return respond({ restaurants: restaurants || [] });
+    }
+
+    if (body.action === "manager_update_restaurant") {
+      const restaurantId = requireUuid(body.restaurantId, "Restaurant ID");
+      await requireRestaurantManager(restaurantId);
+      const updates: Record<string, string> = {};
+      const name = optionalText(body.name, "Restaurant name", 120);
+      const description = optionalText(body.description, "Description", 2000);
+      const category = optionalText(body.category, "Category", 80);
+      const address = optionalText(body.address, "Address", 500);
+      const phone = optionalText(body.phone, "Phone", 40);
+      const email = optionalText(body.email, "Email", 254);
+      const currency = optionalText(body.currency, "Currency", 3)?.toUpperCase();
+      if (name !== undefined) updates.name = requiredText(name, "Restaurant name", 120);
+      if (description !== undefined) updates.description = description;
+      if (category !== undefined) updates.category = category;
+      if (address !== undefined) updates.address = address;
+      if (phone !== undefined) updates.phone = phone;
+      if (email !== undefined) updates.email = email;
+      if (currency !== undefined) {
+        if (!/^[A-Z]{3}$/.test(currency)) {
+          throw new RequestError("Currency must be a three-letter code, such as USD.", 400);
+        }
+        updates.currency = currency;
+      }
+      if (Object.keys(updates).length === 0) {
+        throw new RequestError("There are no restaurant details to update.", 400);
+      }
+
+      const { data, error } = await serviceClient
+        .from("restaurants")
+        .update(updates)
+        .eq("id", restaurantId)
+        .select("id, name, slug, description, category, address, phone, email, currency, is_active")
+        .single();
+      checkQueryError(error, "Could not update restaurant details.");
+      return respond({ restaurant: data });
+    }
+
+    if (body.action === "manager_list_menu") {
+      const restaurantId = requireUuid(body.restaurantId, "Restaurant ID");
+      await requireRestaurantManager(restaurantId);
+      const { data, error } = await serviceClient
+        .from("menu_items")
+        .select("id, name, description, category, price, quantity, is_available, is_active, image_url, updated_at")
+        .eq("restaurant_id", restaurantId)
+        .order("category")
+        .order("name");
+      checkQueryError(error, "Could not load menu items.");
+      return respond({ items: data || [] });
+    }
+
+    if (body.action === "manager_save_menu_item") {
+      const restaurantId = requireUuid(body.restaurantId, "Restaurant ID");
+      await requireRestaurantManager(restaurantId);
+      const name = requiredText(body.name, "Item name", 120);
+      const description = optionalText(body.description, "Description", 1000) || "";
+      const category = optionalText(body.category, "Category", 80) || "";
+      const price = body.price;
+      const quantity = body.quantity;
+      if (typeof price !== "number" || !Number.isFinite(price) || price < 0 || price > 99999999) {
+        throw new RequestError("Price must be a valid non-negative amount.", 400);
+      }
+      if (
+        typeof quantity !== "number" ||
+        !Number.isInteger(quantity) ||
+        quantity < 0 ||
+        quantity > 1000000
+      ) {
+        throw new RequestError("Quantity must be a whole number between 0 and 1,000,000.", 400);
+      }
+      if (typeof body.isAvailable !== "boolean" || typeof body.isActive !== "boolean") {
+        throw new RequestError("Item availability and active status are required.", 400);
+      }
+      const imageUrl = optionalText(body.imageUrl, "Image URL", 2048) || "";
+      if (imageUrl) {
+        let parsedUrl: URL;
+        try {
+          parsedUrl = new URL(imageUrl);
+        } catch {
+          throw new RequestError("Enter a valid HTTPS image URL.", 400);
+        }
+        if (parsedUrl.protocol !== "https:") {
+          throw new RequestError("Image URLs must use HTTPS.", 400);
+        }
+      }
+
+      const item = {
+        restaurant_id: restaurantId,
+        name,
+        description,
+        category,
+        price: Math.round(price * 100) / 100,
+        quantity,
+        is_available: body.isAvailable,
+        is_active: body.isActive,
+        image_url: imageUrl,
+      };
+      const itemId = body.itemId
+        ? requireUuid(body.itemId, "Menu item ID")
+        : undefined;
+      const selectFields = "id, name, description, category, price, quantity, is_available, is_active, image_url, updated_at";
+      const result = itemId
+        ? await serviceClient
+          .from("menu_items")
+          .update(item)
+          .eq("id", itemId)
+          .eq("restaurant_id", restaurantId)
+          .select(selectFields)
+          .single()
+        : await serviceClient
+          .from("menu_items")
+          .insert(item)
+          .select(selectFields)
+          .single();
+      const { data, error } = result;
+      checkQueryError(error, "Could not save this menu item.");
+      return respond({ item: data });
+    }
+
+    if (body.action === "manager_archive_menu_item") {
+      const restaurantId = requireUuid(body.restaurantId, "Restaurant ID");
+      const itemId = requireUuid(body.itemId, "Menu item ID");
+      await requireRestaurantManager(restaurantId);
+      const { data, error } = await serviceClient
+        .from("menu_items")
+        .update({ is_active: false })
+        .eq("id", itemId)
+        .eq("restaurant_id", restaurantId)
+        .select("id")
+        .maybeSingle();
+      checkQueryError(error, "Could not archive this menu item.");
+      if (!data) throw new RequestError("Menu item not found.", 404);
+      return respond({ archived: true });
+    }
+
+    throw new RequestError("Unknown restaurant action.", 400);
+  } catch (error) {
+    if (error instanceof RequestError) {
+      return respond({ error: error.message }, error.status);
+    }
+    console.error("Restaurant management request failed:", error);
+    return respond({ error: "The restaurant request could not be completed." }, 500);
+  }
+});

@@ -10,6 +10,11 @@
   const nextPageButton = document.getElementById("nextPage");
   const refreshButton = document.getElementById("refreshUsers");
   const signOutButton = document.getElementById("signOut");
+  const restaurantCreateForm = document.getElementById("restaurantCreateForm");
+  const managerAssignForm = document.getElementById("managerAssignForm");
+  const managerRestaurant = document.getElementById("managerRestaurant");
+  const restaurantRows = document.getElementById("restaurantRows");
+  const restaurantMessage = document.getElementById("restaurantMessage");
   const pageSize = 25;
 
   let client = null;
@@ -24,6 +29,15 @@
       adminMessage.dataset.kind = kind;
     } else {
       delete adminMessage.dataset.kind;
+    }
+  };
+
+  const showRestaurantMessage = (message, kind = "") => {
+    restaurantMessage.textContent = message;
+    if (kind) {
+      restaurantMessage.dataset.kind = kind;
+    } else {
+      delete restaurantMessage.dataset.kind;
     }
   };
 
@@ -42,6 +56,22 @@
     if (data?.error) {
       throw new Error(data.error);
     }
+    return data;
+  };
+
+  const invokeRestaurantAdmin = async (body) => {
+    const { data, error } = await client.functions.invoke("restaurant-management", { body });
+    if (error) {
+      let message = error.message || "Restaurant request failed.";
+      if (error.context instanceof Response) {
+        const responseBody = await error.context.clone().json().catch(() => null);
+        if (typeof responseBody?.error === "string") {
+          message = responseBody.error;
+        }
+      }
+      throw new Error(message);
+    }
+    if (data?.error) throw new Error(data.error);
     return data;
   };
 
@@ -115,6 +145,133 @@
     resultCount.textContent = `${filteredUsers.length} of ${users.length} users shown`;
     previousPageButton.disabled = currentPage <= 1;
     nextPageButton.disabled = !hasMore;
+  };
+
+  const renderRestaurants = (restaurants) => {
+    restaurantRows.replaceChildren();
+    managerRestaurant.replaceChildren();
+
+    if (restaurants.length === 0) {
+      const emptyRow = document.createElement("tr");
+      const emptyCell = document.createElement("td");
+      emptyCell.className = "admin-empty";
+      emptyCell.colSpan = 5;
+      emptyCell.textContent = "No restaurants yet. Create one above to get started.";
+      emptyRow.append(emptyCell);
+      restaurantRows.append(emptyRow);
+      const option = document.createElement("option");
+      option.value = "";
+      option.textContent = "Create a restaurant first";
+      managerRestaurant.append(option);
+      return;
+    }
+
+    restaurants.forEach((restaurant) => {
+      const option = document.createElement("option");
+      option.value = restaurant.id;
+      option.textContent = restaurant.name;
+      managerRestaurant.append(option);
+
+      const row = document.createElement("tr");
+      const nameCell = addCell(row, restaurant.name);
+      const slug = document.createElement("span");
+      slug.className = "admin-user-id";
+      slug.textContent = restaurant.slug;
+      nameCell.append(slug);
+      addCell(row, restaurant.category || "—");
+
+      const managerCell = document.createElement("td");
+      managerCell.className = "admin-manager-list";
+      if (restaurant.managers.length) {
+        restaurant.managers.forEach((manager) => {
+          const entry = document.createElement("div");
+          entry.className = "admin-manager-entry";
+          const email = document.createElement("span");
+          email.textContent = manager.email;
+          const removeButton = document.createElement("button");
+          removeButton.className = "admin-row-action";
+          removeButton.type = "button";
+          removeButton.textContent = "Remove";
+          removeButton.addEventListener("click", () =>
+            removeRestaurantManager(restaurant, manager, removeButton),
+          );
+          entry.append(email, removeButton);
+          managerCell.append(entry);
+        });
+      } else {
+        managerCell.textContent = "No managers assigned";
+      }
+      row.append(managerCell);
+      addCell(row, restaurant.is_active ? "Active" : "Paused");
+
+      const actionCell = document.createElement("td");
+      const actionButton = document.createElement("button");
+      actionButton.className = "admin-row-action";
+      actionButton.type = "button";
+      actionButton.textContent = restaurant.is_active ? "Pause" : "Activate";
+      actionButton.addEventListener("click", () => setRestaurantActive(restaurant, actionButton));
+      actionCell.append(actionButton);
+      row.append(actionCell);
+      restaurantRows.append(row);
+    });
+  };
+
+  const removeRestaurantManager = async (restaurant, manager, button) => {
+    if (!window.confirm(`Remove ${manager.email} from ${restaurant.name}?`)) return;
+    button.disabled = true;
+    showRestaurantMessage("Removing restaurant manager…");
+    try {
+      await invokeRestaurantAdmin({
+        action: "admin_remove_manager",
+        restaurantId: restaurant.id,
+        userId: manager.userId,
+      });
+      await loadRestaurants();
+      showRestaurantMessage("Restaurant manager removed.", "success");
+    } catch (error) {
+      button.disabled = false;
+      showRestaurantMessage(error.message || "Could not remove the restaurant manager.", "error");
+    }
+  };
+
+  const loadRestaurants = async () => {
+    showRestaurantMessage("Loading restaurants…");
+    try {
+      const result = await invokeRestaurantAdmin({ action: "admin_list_restaurants" });
+      renderRestaurants(result.restaurants);
+      showRestaurantMessage("");
+    } catch (error) {
+      showRestaurantMessage(error.message || "Could not load restaurants.", "error");
+      throw error;
+    }
+  };
+
+  const setRestaurantActive = async (restaurant, button) => {
+    const isActive = !restaurant.is_active;
+    if (
+      !isActive &&
+      !window.confirm(`Pause ${restaurant.name}? Managers can still edit it, but it will be marked inactive.`)
+    ) {
+      return;
+    }
+
+    button.disabled = true;
+    showRestaurantMessage(isActive ? "Activating restaurant…" : "Pausing restaurant…");
+    try {
+      await invokeRestaurantAdmin({
+        action: "admin_set_restaurant_active",
+        restaurantId: restaurant.id,
+        isActive,
+      });
+      await loadRestaurants();
+      showRestaurantMessage(
+        isActive ? "Restaurant activated." : "Restaurant paused.",
+        "success",
+      );
+    } catch (error) {
+      button.disabled = false;
+      showRestaurantMessage(error.message || "Could not update restaurant status.", "error");
+    }
   };
 
   const loadUsers = async () => {
@@ -205,6 +362,7 @@
     try {
       await invokeAdmin({ action: "check" });
       await loadUsers();
+      await loadRestaurants();
     } catch (requestError) {
       showMessage(requestError.message || "Administrator access could not be verified.", "error");
     }
@@ -224,6 +382,54 @@
     }
   });
   refreshButton.addEventListener("click", loadUsers);
+  restaurantCreateForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const submitButton = restaurantCreateForm.querySelector('button[type="submit"]');
+    const formData = new FormData(restaurantCreateForm);
+    submitButton.disabled = true;
+    showRestaurantMessage("Creating restaurant…");
+    try {
+      await invokeRestaurantAdmin({
+        action: "admin_create_restaurant",
+        name: formData.get("name"),
+        category: formData.get("category"),
+        currency: formData.get("currency"),
+        description: formData.get("description"),
+        address: formData.get("address"),
+        email: formData.get("email"),
+        phone: formData.get("phone"),
+      });
+      restaurantCreateForm.reset();
+      restaurantCreateForm.elements.namedItem("currency").value = "USD";
+      await loadRestaurants();
+      showRestaurantMessage("Restaurant created.", "success");
+    } catch (error) {
+      showRestaurantMessage(error.message || "Could not create the restaurant.", "error");
+    } finally {
+      submitButton.disabled = false;
+    }
+  });
+  managerAssignForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const formData = new FormData(managerAssignForm);
+    const submitButton = managerAssignForm.querySelector('button[type="submit"]');
+    submitButton.disabled = true;
+    showRestaurantMessage("Assigning manager…");
+    try {
+      await invokeRestaurantAdmin({
+        action: "admin_add_manager",
+        restaurantId: formData.get("restaurantId"),
+        managerEmail: formData.get("managerEmail"),
+      });
+      managerAssignForm.elements.namedItem("managerEmail").value = "";
+      await loadRestaurants();
+      showRestaurantMessage("Restaurant manager assigned.", "success");
+    } catch (error) {
+      showRestaurantMessage(error.message || "Could not assign the manager.", "error");
+    } finally {
+      submitButton.disabled = false;
+    }
+  });
   signOutButton.addEventListener("click", async () => {
     signOutButton.disabled = true;
     const { error } = await client.auth.signOut();

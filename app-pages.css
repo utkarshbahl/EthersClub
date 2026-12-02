@@ -195,9 +195,289 @@
   line-height: 1.6;
 }
 
+.customer-restaurant-picker {
+  display: grid;
+  width: min(100%, 380px);
+  gap: 7px;
+  margin: 24px 0;
+  color: #333;
+  font-size: 0.76rem;
+  font-weight: 700;
+}
+
+.customer-restaurant-picker .admin-search {
+  width: 100%;
+}
+
+.customer-menu-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  gap: 16px;
+  margin-top: 24px;
+}
+
+.customer-menu-card {
+  overflow: hidden;
+  border: 1px solid #e5e5e5;
+  border-radius: 12px;
+  background: #fff;
+}
+
+.customer-menu-image {
+  display: block;
+  width: 100%;
+  height: 170px;
+  object-fit: cover;
+  background: #f2f2f2;
+}
+
+.customer-menu-content {
+  display: flex;
+  min-height: 170px;
+  flex-direction: column;
+  padding: 18px;
+}
+
+.customer-menu-content h2,
+.cart-item h2 {
+  margin: 0;
+  color: #111;
+  font-size: 1rem;
+}
+
+.customer-menu-category {
+  margin: 6px 0 0;
+  color: #666;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.customer-menu-description {
+  margin: 10px 0;
+  color: #555;
+  font-size: 0.82rem;
+  line-height: 1.5;
+}
+
+.customer-menu-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: auto;
+  padding-top: 14px;
+  color: #111;
+  font-size: 0.9rem;
+}
+
+.customer-menu-empty {
+  grid-column: 1 / -1;
+  color: #555;
+  line-height: 1.5;
+}
+
+.cart-items {
+  margin-top: 24px;
+  border-top: 1px solid #e5e5e5;
+}
+
+.cart-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 18px 0;
+  border-bottom: 1px solid #e5e5e5;
+}
+
+.cart-item > div:first-child {
+  min-width: 0;
+}
+
+.cart-item p {
+  margin: 6px 0 0;
+  color: #666;
+  font-size: 0.78rem;
+}
+
+.cart-item-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.cart-total {
+  margin-top: 20px;
+  color: #111;
+  font-size: 1rem;
+  font-weight: 700;
+  text-align: right;
+}
+
 .admin-card {
   width: min(100%, 1120px);
   padding: clamp(22px, 4vw, 42px);
+}
+
+.admin-section + .admin-section {
+  margin-top: 40px;
+  padding-top: 32px;
+  border-top: 1px solid #e5e5e5;
+}
+
+.admin-section h2,
+.manager-section-heading h2 {
+  margin: 0;
+  color: #111;
+  font-size: 1.35rem;
+  letter-spacing: -0.025em;
+}
+
+.admin-section-intro,
+.manager-section-heading p {
+  margin: 8px 0 18px;
+  color: #555;
+  font-size: 0.84rem;
+  line-height: 1.5;
+}
+
+.admin-form,
+.manager-form {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin: 20px 0;
+}
+
+.admin-form label,
+.admin-manager-form label,
+.manager-form label,
+.manager-selector {
+  display: grid;
+  gap: 7px;
+  color: #333;
+  font-size: 0.76rem;
+  font-weight: 700;
+}
+
+.admin-form .admin-search,
+.admin-manager-form .admin-search,
+.manager-form .admin-search {
+  width: 100%;
+}
+
+.admin-form textarea,
+.manager-form textarea {
+  height: auto;
+  min-height: 76px;
+  padding: 10px 12px;
+  resize: vertical;
+}
+
+.admin-form-wide,
+.manager-form-wide {
+  grid-column: 1 / -1;
+}
+
+.admin-manager-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 14px;
+  margin: 24px 0;
+  padding: 18px;
+  border: 1px solid #e5e5e5;
+  border-radius: 10px;
+  background: #fafafa;
+}
+
+.admin-manager-list {
+  min-width: 180px;
+  overflow-wrap: anywhere;
+}
+
+.admin-manager-entry {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 3px 0;
+}
+
+.admin-manager-entry .admin-row-action {
+  flex-shrink: 0;
+}
+
+.manager-header-label {
+  color: #555;
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.manager-shell {
+  position: relative;
+  z-index: 1;
+  width: min(100% - 40px, 1120px);
+  margin: 0 auto;
+  padding: clamp(26px, 5vw, 56px) 0;
+}
+
+.manager-heading {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+  margin-bottom: 20px;
+}
+
+.manager-heading h1 {
+  margin: 0;
+  color: #111;
+  font-size: clamp(1.8rem, 4vw, 2.7rem);
+  letter-spacing: -0.045em;
+}
+
+.manager-selector {
+  min-width: min(100%, 280px);
+}
+
+.manager-card {
+  margin-top: 22px;
+  padding: clamp(22px, 4vw, 36px);
+  border: 1px solid #e8e8e8;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 18px 54px rgba(0, 0, 0, 0.2);
+}
+
+.manager-section-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.manager-section-heading p {
+  margin-bottom: 0;
+}
+
+.manager-checkbox {
+  display: flex !important;
+  align-items: center;
+  gap: 9px !important;
+  min-height: 42px;
+}
+
+.manager-checkbox input {
+  width: 16px;
+  height: 16px;
+  accent-color: #111;
+}
+
+.manager-form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
 }
 
 .admin-heading {
@@ -379,6 +659,15 @@
     width: 100%;
   }
 
+  .admin-form,
+  .manager-form {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .admin-manager-form {
+    grid-template-columns: 1fr;
+  }
+
   .app-header {
     align-items: flex-start;
     flex-wrap: wrap;
@@ -399,11 +688,49 @@
 
   .app-account {
     gap: 12px;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+
+  .app-account .portal-link,
+  .app-account .portal-button {
+    font-size: 0.72rem;
   }
 
   .app-shell {
     width: min(100% - 32px, 1120px);
     min-height: calc(100vh - 120px);
+  }
+
+  .manager-header-label {
+    display: none;
+  }
+
+  .manager-shell {
+    width: min(100% - 32px, 1120px);
+  }
+
+  .manager-heading {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .manager-selector {
+    min-width: 0;
+  }
+
+  .manager-section-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .cart-item {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .cart-item-controls {
+    flex-wrap: wrap;
   }
 
   .app-panel {
@@ -413,5 +740,17 @@
 
   .admin-page-count {
     white-space: normal;
+  }
+}
+
+@media (max-width: 420px) {
+  .admin-form,
+  .manager-form {
+    grid-template-columns: 1fr;
+  }
+
+  .admin-form-wide,
+  .manager-form-wide {
+    grid-column: auto;
   }
 }

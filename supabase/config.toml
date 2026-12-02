@@ -2,3 +2,6 @@ project_id = "svpwllrlsfoojvrecqvc"
 
 [functions.admin-users]
 verify_jwt = true
+
+[functions.restaurant-management]
+verify_jwt = true
