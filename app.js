@@ -326,10 +326,32 @@
 
   const loadCustomerMenu = async (slug) => {
     customerMenu.textContent = "Loading menu…";
-    const result = await invokeRestaurant({
-      action: "customer_list_menu",
-      restaurantSlug: slug,
-    });
+    let result;
+    try {
+      result = await invokeRestaurant({
+        action: "customer_list_menu",
+        restaurantSlug: slug,
+      });
+    } catch (error) {
+      if (error.message !== "Restaurant ID is invalid.") throw error;
+
+      const restaurantList = await invokeRestaurant({
+        action: "customer_list_restaurants",
+      });
+      if (!Array.isArray(restaurantList?.restaurants)) {
+        throw new Error("The restaurant service returned an invalid restaurant list.");
+      }
+      const restaurant = restaurantList.restaurants.find((entry) => entry.slug === slug);
+      if (!restaurant) throw new Error("This restaurant is not available.");
+
+      result = await invokeRestaurant({
+        action: "customer_list_menu",
+        restaurantId: restaurant.id,
+      });
+      if (result?.restaurant) {
+        result.restaurant = { ...restaurant, ...result.restaurant };
+      }
+    }
     if (!result?.restaurant || !Array.isArray(result.items)) {
       throw new Error("The restaurant service returned an invalid menu.");
     }
