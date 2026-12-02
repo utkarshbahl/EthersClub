@@ -432,13 +432,30 @@
 
 .manager-heading h1 {
   margin: 0;
-  color: #111;
+  color: #fff;
   font-size: clamp(1.8rem, 4vw, 2.7rem);
   letter-spacing: -0.045em;
 }
 
+.manager-heading .app-eyebrow {
+  color: #bdbdbd;
+}
+
 .manager-selector {
   min-width: min(100%, 280px);
+  color: #fff;
+}
+
+.manager-shell > .portal-message {
+  color: #fff;
+}
+
+.manager-shell > .portal-message[data-kind="error"] {
+  color: #ff8585;
+}
+
+.manager-shell > .portal-message[data-kind="success"] {
+  color: #83d99b;
 }
 
 .manager-card {
