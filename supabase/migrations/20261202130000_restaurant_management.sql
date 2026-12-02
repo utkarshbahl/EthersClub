@@ -17,7 +17,7 @@ create table if not exists public.restaurants (
 create table if not exists public.restaurant_memberships (
   restaurant_id uuid not null references public.restaurants(id) on delete cascade,
   user_id uuid not null references auth.users(id) on delete cascade,
-  role text not null default 'manager' check (role in ('manager', 'staff')),
+  role text not null default 'manager' check (role = 'manager'),
   added_by uuid references auth.users(id) on delete set null,
   created_at timestamptz not null default now(),
   primary key (restaurant_id, user_id)

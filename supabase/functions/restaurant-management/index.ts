@@ -89,6 +89,10 @@ async function findUserByEmail(adminClient: ReturnType<typeof createClient>, ema
       console.error("Could not look up a restaurant manager:", error.message);
       throw new RequestError("Could not look up that account.", 502);
     }
+    if (!Array.isArray(data.users)) {
+      console.error("The Auth user directory returned an invalid response.");
+      throw new RequestError("Could not read the account directory.", 502);
+    }
 
     const user = data.users.find((candidate) => candidate.email?.toLowerCase() === email);
     if (user) return user;

@@ -165,6 +165,9 @@
         restaurantId: selectedRestaurant.id,
       }),
     ]);
+    if (!Array.isArray(profileResult?.restaurants) || !Array.isArray(menuResult?.items)) {
+      throw new Error("The restaurant service returned incomplete restaurant or menu data.");
+    }
     restaurants = profileResult.restaurants;
     selectedRestaurant =
       restaurants.find((restaurant) => restaurant.id === restaurantSelect.value) || null;
@@ -181,6 +184,9 @@
   const loadRestaurants = async () => {
     showMessage("Loading your restaurants…");
     const result = await invokeRestaurant({ action: "manager_list_restaurants" });
+    if (!Array.isArray(result?.restaurants)) {
+      throw new Error("The restaurant service returned an invalid restaurant list.");
+    }
     restaurants = result.restaurants;
     restaurantSelect.replaceChildren();
     if (restaurants.length === 0) {

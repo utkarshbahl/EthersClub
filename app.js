@@ -11,9 +11,9 @@
   const cartItems = document.getElementById("cartItems");
   const cartTotal = document.getElementById("cartTotal");
   const cartTitle = document.getElementById("cart-title");
-  const cartStorageKey = "ethersclub-cart-v1";
 
   let client = null;
+  let cartStorageKey = null;
   let restaurants = [];
   let selectedRestaurant = null;
   let menuItems = [];
@@ -279,6 +279,9 @@
       action: "customer_list_menu",
       restaurantId: selectedRestaurant.id,
     });
+    if (!result?.restaurant || !Array.isArray(result.items)) {
+      throw new Error("The restaurant service returned an invalid menu.");
+    }
     selectedRestaurant = result.restaurant;
     menuItems = result.items;
 
@@ -295,9 +298,13 @@
     renderCart();
   };
 
-  const loadCustomerRestaurants = async () => {
+  const loadCustomerRestaurants = async (userId) => {
+    cartStorageKey = `ethersclub-cart-v1:${userId}`;
     loadCart();
     const result = await invokeRestaurant({ action: "customer_list_restaurants" });
+    if (!Array.isArray(result?.restaurants)) {
+      throw new Error("The restaurant service returned an invalid restaurant list.");
+    }
     restaurants = result.restaurants;
     customerRestaurant.replaceChildren();
     if (restaurants.length === 0) {
@@ -380,7 +387,7 @@
 
     currentUser.textContent =
       data.session.user.email || data.session.user.phone || "Your account";
-    loadCustomerRestaurants().catch((loadError) => {
+    loadCustomerRestaurants(data.session.user.id).catch((loadError) => {
       setMessage(loadError.message || "Could not load restaurant menus.", "error");
     });
   }).catch((error) => {

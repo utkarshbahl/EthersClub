@@ -5,7 +5,7 @@ The restaurant portal uses the `restaurant-management` Edge Function for all rea
 After pulling these changes, apply the database migration and deploy the function:
 
 ```sh
-supabase db push
+supabase db push --remote
 supabase functions deploy restaurant-management
 ```
 

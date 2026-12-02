@@ -148,6 +148,9 @@
   };
 
   const renderRestaurants = (restaurants) => {
+    if (!Array.isArray(restaurants)) {
+      throw new Error("The restaurant service returned an invalid restaurant list.");
+    }
     restaurantRows.replaceChildren();
     managerRestaurant.replaceChildren();
 
@@ -167,6 +170,9 @@
     }
 
     restaurants.forEach((restaurant) => {
+      if (!Array.isArray(restaurant.managers)) {
+        throw new Error(`The restaurant service did not return managers for ${restaurant.name}.`);
+      }
       const option = document.createElement("option");
       option.value = restaurant.id;
       option.textContent = restaurant.name;
@@ -238,6 +244,9 @@
     showRestaurantMessage("Loading restaurants…");
     try {
       const result = await invokeRestaurantAdmin({ action: "admin_list_restaurants" });
+      if (!Array.isArray(result?.restaurants)) {
+        throw new Error("The restaurant service returned an invalid restaurant list.");
+      }
       renderRestaurants(result.restaurants);
       showRestaurantMessage("");
     } catch (error) {
@@ -364,7 +373,9 @@
       await loadUsers();
       await loadRestaurants();
     } catch (requestError) {
-      showMessage(requestError.message || "Administrator access could not be verified.", "error");
+      if (restaurantMessage.textContent !== requestError.message) {
+        showMessage(requestError.message || "Administrator access could not be verified.", "error");
+      }
     }
   };
 
