@@ -14,6 +14,10 @@ create table if not exists public.customer_orders (
   placed_at timestamptz
 );
 
+alter table public.customer_orders
+  add column if not exists customer_phone text not null default ''
+  check (char_length(customer_phone) <= 40);
+
 create table if not exists public.customer_order_collaborators (
   order_id uuid not null references public.customer_orders(id) on delete cascade,
   user_id uuid not null references auth.users(id) on delete cascade,
@@ -42,10 +46,12 @@ create index if not exists customer_order_collaborators_user_idx
 create index if not exists customer_order_items_order_idx
   on public.customer_order_items (order_id);
 
+drop trigger if exists customer_orders_set_updated_at on public.customer_orders;
 create trigger customer_orders_set_updated_at
   before update on public.customer_orders
   for each row execute function public.set_restaurant_updated_at();
 
+drop trigger if exists customer_order_items_set_updated_at on public.customer_order_items;
 create trigger customer_order_items_set_updated_at
   before update on public.customer_order_items
   for each row execute function public.set_restaurant_updated_at();

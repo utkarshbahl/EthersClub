@@ -100,7 +100,7 @@
 
   const fillProfile = (user) => {
     profile = user.user_metadata?.ethersclub_profile || {};
-    currentUser.textContent = user.email || user.phone || "Your account";
+    currentUser.textContent = profile.display_name || user.email || user.phone || "Your account";
     [
       ["displayName", "display_name"],
       ["phone", "phone"],

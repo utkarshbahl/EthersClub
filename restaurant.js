@@ -370,11 +370,11 @@
     loadRestaurantData().catch((error) => {
       showMessage(error.message || "Could not load restaurant data.", "error");
     });
+  });
 
-    refreshOrdersButton.addEventListener("click", () => {
-      loadRestaurantData().catch((error) => {
-        showMessage(error.message || "Could not refresh restaurant orders.", "error");
-      });
+  refreshOrdersButton.addEventListener("click", () => {
+    loadRestaurantData().catch((error) => {
+      showMessage(error.message || "Could not refresh restaurant orders.", "error");
     });
   });
 
