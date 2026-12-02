@@ -4,6 +4,9 @@
     { "source": "/app", "destination": "/app.html" },
     { "source": "/admin", "destination": "/admin.html" },
     { "source": "/restaurant", "destination": "/restaurant.html" },
-    { "source": "/:restaurantSlug", "destination": "/app.html" }
+    {
+      "source": "/:restaurantSlug([a-z0-9-]+)",
+      "destination": "/app.html"
+    }
   ]
 }
