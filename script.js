@@ -16,7 +16,7 @@
     requestedJoin && /^[a-f0-9-]{72}$/i.test(requestedJoin)
       ? `/app?join=${encodeURIComponent(requestedJoin)}`
       : requestedRestaurant && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(requestedRestaurant)
-        ? `/app?restaurant=${encodeURIComponent(requestedRestaurant)}`
+        ? `/${encodeURIComponent(requestedRestaurant)}`
         : "/app";
 
   let supabaseClient = null;

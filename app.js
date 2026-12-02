@@ -35,10 +35,14 @@
   const restaurantAboutDescription = document.getElementById("restaurantAboutDescription");
   const selectedRestaurantKey = "ethersclub-selected-restaurant";
   const query = new URLSearchParams(window.location.search);
-  const requestedRestaurantSlug = query.get("restaurant") || "";
   const joinCode = query.get("join") || "";
   const storedRestaurantId = window.sessionStorage.getItem(selectedRestaurantKey) || "";
   const pathname = window.location.pathname.replace(/\/+$/, "") || "/";
+  const isRestaurantPath =
+    /^\/[a-z0-9]+(?:-[a-z0-9]+)*$/.test(pathname) &&
+    !["/app", "/admin", "/restaurant"].includes(pathname);
+  const requestedRestaurantSlug =
+    query.get("restaurant") || (isRestaurantPath ? pathname.slice(1) : "");
 
   let client = null;
   let cartStorageKey = null;
@@ -253,11 +257,11 @@
     restaurants.forEach((restaurant) => {
       const card = document.createElement("a");
       card.className = "restaurant-picker-card";
-      card.href = "/app";
+      card.href = `/${encodeURIComponent(restaurant.slug)}`;
       card.addEventListener("click", (event) => {
         event.preventDefault();
         window.sessionStorage.setItem(selectedRestaurantKey, restaurant.id);
-        window.location.assign("/app");
+        window.location.assign(`/${encodeURIComponent(restaurant.slug)}`);
       });
 
       const name = document.createElement("h2");
@@ -489,7 +493,7 @@
     selectedRestaurant = result.restaurant;
     menuItems = result.items;
     appBrand.textContent = selectedRestaurant.name;
-    appBrand.href = "/app";
+    appBrand.href = `/${encodeURIComponent(selectedRestaurant.slug)}`;
     restaurantCategory.textContent = selectedRestaurant.category || "RESTAURANT MENU";
     restaurantDescription.textContent = selectedRestaurant.description || "";
     restaurantAboutDescription.textContent =
@@ -638,7 +642,7 @@
         (entry) => entry.slug === requestedRestaurantSlug,
       );
       if (!restaurant) throw new Error("This restaurant is not available.");
-      window.history.replaceState(null, "", "/app");
+      window.history.replaceState(null, "", `/${restaurant.slug}`);
       await loadCustomerMenu(restaurant.id);
       return;
     }
