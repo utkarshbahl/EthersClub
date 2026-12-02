@@ -3,6 +3,23 @@
   const currentUser = document.getElementById("currentUser");
   const pageMessage = document.getElementById("pageMessage");
   const signOutButton = document.getElementById("signOut");
+  const profileForm = document.getElementById("profileForm");
+  const profileMessage = document.getElementById("profileMessage");
+  const saveProfileButton = document.getElementById("saveProfile");
+  const orderAddress = document.getElementById("orderAddress");
+  const orderPhone = document.getElementById("orderPhone");
+  const orderNote = document.getElementById("orderNote");
+  const checkoutForm = document.getElementById("checkoutForm");
+  const placeOrderButton = document.getElementById("placeOrder");
+  const changeRestaurantLink = document.getElementById("changeRestaurant");
+  const addFriendButton = document.getElementById("addFriend");
+  const groupOrderSummary = document.getElementById("groupOrderSummary");
+  const groupInvite = document.getElementById("groupInvite");
+  const groupInviteLink = document.getElementById("groupInviteLink");
+  const copyGroupInviteButton = document.getElementById("copyGroupInvite");
+  const refreshGroupOrderButton = document.getElementById("refreshGroupOrder");
+  const customerOrders = document.getElementById("customerOrders");
+  const refreshOrdersButton = document.getElementById("refreshOrders");
   const pages = Array.from(document.querySelectorAll("[data-page]"));
   const navigationLinks = Array.from(document.querySelectorAll(".app-nav a"));
   const appBrand = document.getElementById("appBrand");
@@ -16,13 +33,12 @@
   const restaurantCategory = document.getElementById("restaurantCategory");
   const restaurantDescription = document.getElementById("restaurantDescription");
   const restaurantAboutDescription = document.getElementById("restaurantAboutDescription");
+  const selectedRestaurantKey = "ethersclub-selected-restaurant";
+  const query = new URLSearchParams(window.location.search);
+  const requestedRestaurantSlug = query.get("restaurant") || "";
+  const joinCode = query.get("join") || "";
+  const storedRestaurantId = window.sessionStorage.getItem(selectedRestaurantKey) || "";
   const pathname = window.location.pathname.replace(/\/+$/, "") || "/";
-  const requestedRestaurantSlug = new URLSearchParams(window.location.search).get("restaurant");
-  const isRestaurantPicker = pathname === "/app" && !requestedRestaurantSlug;
-  const restaurantSlug = pathname === "/app"
-    ? requestedRestaurantSlug || ""
-    : pathname.slice(1);
-  const isValidRestaurantSlug = /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(restaurantSlug);
 
   let client = null;
   let cartStorageKey = null;
@@ -30,19 +46,31 @@
   let selectedRestaurant = null;
   let menuItems = [];
   let cart = { restaurantId: null, items: {} };
+  let userId = null;
+  let orderStorageKey = null;
+  let activeGroupOrderId = null;
+  let groupOrder = null;
+  let profile = {};
+  let showRestaurantPicker =
+    pathname === "/app" &&
+    !requestedRestaurantSlug &&
+    !joinCode &&
+    !storedRestaurantId;
 
   const showPage = () => {
     const requestedPage = window.location.hash.slice(1);
-    const activePage = isRestaurantPicker
+    const activePage = showRestaurantPicker && !requestedPage
       ? "restaurant-picker"
       : pages.some((page) => page.id === requestedPage && page.id !== "restaurant-picker")
         ? requestedPage
-        : "menu";
+        : showRestaurantPicker
+          ? "restaurant-picker"
+          : "menu";
 
     pages.forEach((page) => {
       page.hidden = page.id !== activePage;
     });
-    appNav.hidden = isRestaurantPicker;
+    appNav.hidden = showRestaurantPicker;
     navigationLinks.forEach((link) => {
       if (link.hash === `#${activePage}`) {
         link.setAttribute("aria-current", "page");
@@ -59,6 +87,35 @@
     } else {
       delete pageMessage.dataset.kind;
     }
+  };
+
+  const setProfileMessage = (message, kind = "") => {
+    profileMessage.textContent = message;
+    if (kind) {
+      profileMessage.dataset.kind = kind;
+    } else {
+      delete profileMessage.dataset.kind;
+    }
+  };
+
+  const fillProfile = (user) => {
+    profile = user.user_metadata?.ethersclub_profile || {};
+    currentUser.textContent = user.email || user.phone || "Your account";
+    [
+      ["displayName", "display_name"],
+      ["phone", "phone"],
+      ["address", "address"],
+      ["favoriteCuisine", "favorite_cuisine"],
+      ["dietaryPreferences", "dietary_preferences"],
+      ["allergies", "allergies"],
+      ["defaultOrderNote", "default_order_note"],
+    ].forEach(([field, key]) => {
+      profileForm.elements.namedItem(field).value = profile[key] || "";
+    });
+    orderAddress.value = profile.address || "";
+    orderPhone.value = profile.phone || "";
+    orderNote.value = profile.default_order_note || "";
+    renderGroupControls();
   };
 
   const persistCart = () => {
@@ -180,7 +237,9 @@
       addButton.className = "portal-button";
       addButton.type = "button";
       addButton.textContent = "Add to cart";
-      addButton.disabled = (cart.items[item.id] || 0) >= item.quantity;
+      addButton.disabled =
+        (cart.items[item.id] || 0) >= item.quantity ||
+        Boolean(groupOrder && groupOrder.order.status !== "draft");
       addButton.addEventListener("click", () => addToCart(item));
       footer.append(price, addButton);
       content.append(footer);
@@ -194,7 +253,12 @@
     restaurants.forEach((restaurant) => {
       const card = document.createElement("a");
       card.className = "restaurant-picker-card";
-      card.href = `/app?restaurant=${encodeURIComponent(restaurant.slug)}`;
+      card.href = "/app";
+      card.addEventListener("click", (event) => {
+        event.preventDefault();
+        window.sessionStorage.setItem(selectedRestaurantKey, restaurant.id);
+        window.location.assign("/app");
+      });
 
       const name = document.createElement("h2");
       name.textContent = restaurant.name;
@@ -226,6 +290,49 @@
     }
   };
 
+  const renderGroupControls = () => {
+    const members = groupOrder?.collaborators?.length || 0;
+    const orderStatus = groupOrder?.order?.status;
+    const isLocked = Boolean(activeGroupOrderId && orderStatus !== "draft");
+    const hasItems = Object.keys(cart.items).length > 0;
+    groupOrderSummary.hidden = !groupOrder;
+    groupOrderSummary.textContent = groupOrder
+      ? `${members} ${members === 1 ? "person" : "people"} in this shared order · ${orderStatus}`
+      : "";
+    addFriendButton.textContent = activeGroupOrderId ? "Invite another friend" : "Add friend";
+    addFriendButton.disabled = !hasItems || isLocked;
+    refreshGroupOrderButton.hidden = !activeGroupOrderId;
+    groupInvite.hidden = !groupOrder?.order?.invite_code;
+    if (groupOrder?.order?.invite_code) {
+      const invite = new URL("/app", window.location.origin);
+      invite.searchParams.set("join", groupOrder.order.invite_code);
+      groupInviteLink.value = invite.href;
+    }
+    placeOrderButton.disabled =
+      !selectedRestaurant || !hasItems || !orderAddress.value.trim() || isLocked;
+  };
+
+  const applyGroupOrder = (result) => {
+    if (!result?.order || !Array.isArray(result.items) || !result.restaurant) {
+      throw new Error("The shared order service returned incomplete data.");
+    }
+    groupOrder = result;
+    activeGroupOrderId = result.order.id;
+    window.localStorage.setItem(orderStorageKey, activeGroupOrderId);
+    window.sessionStorage.setItem(selectedRestaurantKey, result.order.restaurant_id);
+    cart = {
+      restaurantId: result.order.restaurant_id,
+      items: Object.fromEntries(
+        result.items
+          .filter((item) => item.menu_item_id)
+          .map((item) => [item.menu_item_id, item.quantity]),
+      ),
+    };
+    persistCart();
+    renderCustomerMenu();
+    renderCart();
+  };
+
   const renderCart = () => {
     cartItems.replaceChildren();
     cartTitle.textContent = selectedRestaurant ? `Cart · ${selectedRestaurant.name}` : "Cart";
@@ -234,6 +341,7 @@
       cartEmpty.hidden = false;
       cartEmpty.textContent = "Your cart is empty.";
       cartTotal.hidden = true;
+      renderGroupControls();
       return;
     }
 
@@ -263,6 +371,7 @@
       decrement.type = "button";
       decrement.textContent = "−";
       decrement.setAttribute("aria-label", `Remove one ${item.name}`);
+      decrement.disabled = Boolean(groupOrder && groupOrder.order.status !== "draft");
       decrement.addEventListener("click", () => changeCartQuantity(item, -1));
       const count = document.createElement("span");
       count.textContent = String(quantity);
@@ -271,12 +380,16 @@
       increment.type = "button";
       increment.textContent = "+";
       increment.setAttribute("aria-label", `Add one ${item.name}`);
-      increment.disabled = !available || quantity >= item.quantity;
+      increment.disabled =
+        !available ||
+        quantity >= item.quantity ||
+        Boolean(groupOrder && groupOrder.order.status !== "draft");
       increment.addEventListener("click", () => changeCartQuantity(item, 1));
       const remove = document.createElement("button");
       remove.className = "text-action";
       remove.type = "button";
       remove.textContent = "Remove";
+      remove.disabled = Boolean(groupOrder && groupOrder.order.status !== "draft");
       remove.addEventListener("click", () => removeFromCart(item.id));
       controls.append(decrement, count, increment, remove);
       row.append(itemInfo, controls);
@@ -287,85 +400,106 @@
       cartEmpty.hidden = false;
       cartEmpty.textContent = "Items in this cart are no longer on the menu.";
       cartTotal.hidden = true;
+      renderGroupControls();
       return;
     }
     cartTotal.hidden = false;
     cartTotal.textContent = `Subtotal: ${formatPrice(total)}`;
+    renderGroupControls();
   };
 
-  const addToCart = (item) => {
+  const updateGroupItem = async (itemId, quantity) => {
+    if (!activeGroupOrderId) return false;
+    const result = await invokeRestaurant({
+      action: "customer_group_update_item",
+      orderId: activeGroupOrderId,
+      itemId,
+      quantity,
+    });
+    applyGroupOrder(result);
+    return true;
+  };
+
+  const addToCart = async (item) => {
     if (!selectedRestaurant || !item.is_available || item.quantity <= 0) return;
     const quantity = cart.items[item.id] || 0;
     if (quantity >= item.quantity) return;
-    cart.restaurantId = selectedRestaurant.id;
-    cart.items[item.id] = quantity + 1;
-    const saved = persistCart();
-    renderCustomerMenu();
-    renderCart();
-    if (saved) setMessage(`${item.name} added to your cart.`, "success");
-  };
-
-  const changeCartQuantity = (item, change) => {
-    const quantity = (cart.items[item.id] || 0) + change;
-    if (quantity <= 0) {
-      delete cart.items[item.id];
-    } else if (quantity <= item.quantity && item.is_available) {
-      cart.items[item.id] = quantity;
-    }
-    persistCart();
-    renderCustomerMenu();
-    renderCart();
-  };
-
-  const removeFromCart = (itemId) => {
-    delete cart.items[itemId];
-    persistCart();
-    renderCustomerMenu();
-    renderCart();
-  };
-
-  const loadCustomerMenu = async (slug) => {
-    customerMenu.textContent = "Loading menu…";
-    let result;
     try {
-      result = await invokeRestaurant({
-        action: "customer_list_menu",
-        restaurantSlug: slug,
-      });
+      if (activeGroupOrderId) {
+        await updateGroupItem(item.id, quantity + 1);
+        setMessage(`${item.name} added to the shared cart.`, "success");
+        return;
+      }
+      cart.restaurantId = selectedRestaurant.id;
+      cart.items[item.id] = quantity + 1;
+      const saved = persistCart();
+      renderCustomerMenu();
+      renderCart();
+      if (saved) setMessage(`${item.name} added to your cart.`, "success");
     } catch (error) {
-      if (error.message !== "Restaurant ID is invalid.") throw error;
-
-      const restaurantList = await invokeRestaurant({
-        action: "customer_list_restaurants",
-      });
-      if (!Array.isArray(restaurantList?.restaurants)) {
-        throw new Error("The restaurant service returned an invalid restaurant list.");
-      }
-      const restaurant = restaurantList.restaurants.find((entry) => entry.slug === slug);
-      if (!restaurant) throw new Error("This restaurant is not available.");
-
-      result = await invokeRestaurant({
-        action: "customer_list_menu",
-        restaurantId: restaurant.id,
-      });
-      if (result?.restaurant) {
-        result.restaurant = { ...restaurant, ...result.restaurant };
-      }
+      setMessage(error.message || "Could not add this item.", "error");
     }
+  };
+
+  const changeCartQuantity = async (item, change) => {
+    const quantity = (cart.items[item.id] || 0) + change;
+    if (quantity < 0 || quantity > item.quantity) return;
+    try {
+      if (activeGroupOrderId) {
+        await updateGroupItem(item.id, quantity);
+        return;
+      }
+      if (quantity === 0) {
+        delete cart.items[item.id];
+      } else if (item.is_available) {
+        cart.items[item.id] = quantity;
+      }
+      persistCart();
+      renderCustomerMenu();
+      renderCart();
+    } catch (error) {
+      setMessage(error.message || "Could not update the cart.", "error");
+    }
+  };
+
+  const removeFromCart = async (itemId) => {
+    try {
+      if (activeGroupOrderId) {
+        await updateGroupItem(itemId, 0);
+        return;
+      }
+      delete cart.items[itemId];
+      persistCart();
+      renderCustomerMenu();
+      renderCart();
+    } catch (error) {
+      setMessage(error.message || "Could not remove this item.", "error");
+    }
+  };
+
+  const loadCustomerMenu = async (restaurantId) => {
+    customerMenu.textContent = "Loading menu…";
+    const result = await invokeRestaurant({
+      action: "customer_list_menu",
+      restaurantId,
+    });
     if (!result?.restaurant || !Array.isArray(result.items)) {
       throw new Error("The restaurant service returned an invalid menu.");
     }
     selectedRestaurant = result.restaurant;
     menuItems = result.items;
     appBrand.textContent = selectedRestaurant.name;
-    appBrand.href = `/app?restaurant=${encodeURIComponent(selectedRestaurant.slug)}`;
+    appBrand.href = "/app";
     restaurantCategory.textContent = selectedRestaurant.category || "RESTAURANT MENU";
     restaurantDescription.textContent = selectedRestaurant.description || "";
     restaurantAboutDescription.textContent =
       selectedRestaurant.description || `Welcome to ${selectedRestaurant.name}.`;
     document.title = `${selectedRestaurant.name} · Menu`;
+    window.sessionStorage.setItem(selectedRestaurantKey, selectedRestaurant.id);
+    showRestaurantPicker = false;
+    showPage();
 
-    if (cart.restaurantId && cart.restaurantId !== selectedRestaurant.id) {
+    if (cart.restaurantId && cart.restaurantId !== selectedRestaurant.id && !activeGroupOrderId) {
       cart = { restaurantId: null, items: {} };
       persistCart();
       setMessage("Your cart was cleared because it belongs to a different restaurant.", "success");
@@ -389,25 +523,148 @@
     }
     restaurants = result.restaurants;
     renderRestaurantPicker();
+    return restaurants;
   };
 
-  const initializeCustomer = async (userId) => {
+  const loadGroupOrder = async (result) => {
+    if (!result?.order?.id || !result.order.restaurant_id) {
+      throw new Error("The shared order service returned an invalid order.");
+    }
+    activeGroupOrderId = result.order.id;
+    groupOrder = result;
+    await loadCustomerMenu(result.order.restaurant_id);
+    applyGroupOrder(result);
+  };
+
+  const refreshGroupOrder = async () => {
+    if (!activeGroupOrderId) return;
+    const result = await invokeRestaurant({
+      action: "customer_group_read",
+      orderId: activeGroupOrderId,
+    });
+    applyGroupOrder(result);
+  };
+
+  const refreshCustomerOrders = async () => {
+    const result = await invokeRestaurant({ action: "customer_list_orders" });
+    if (!Array.isArray(result?.orders)) {
+      throw new Error("The order service returned an invalid order list.");
+    }
+    customerOrders.replaceChildren();
+    if (result.orders.length === 0) {
+      const emptyState = document.createElement("p");
+      emptyState.className = "customer-menu-empty";
+      emptyState.textContent = "No placed orders yet. Orders you join will appear here too.";
+      customerOrders.append(emptyState);
+      return;
+    }
+
+    result.orders.forEach((order) => {
+      const card = document.createElement("article");
+      card.className = "customer-order-card";
+      const heading = document.createElement("div");
+      heading.className = "customer-order-heading";
+      const title = document.createElement("h2");
+      title.textContent = order.restaurant?.name || "Restaurant order";
+      const status = document.createElement("span");
+      status.className = "customer-order-status";
+      status.textContent = order.status;
+      heading.append(title, status);
+      const meta = document.createElement("p");
+      meta.className = "customer-order-meta";
+      meta.textContent = `Order ${order.id.slice(0, 8)} · ${new Date(
+        order.placed_at || order.created_at,
+      ).toLocaleString()}`;
+      const address = document.createElement("p");
+      address.className = "customer-order-address";
+      address.textContent = `Deliver to: ${order.delivery_address}`;
+      card.append(heading, meta, address);
+      if (order.customer_note) {
+        const note = document.createElement("p");
+        note.className = "customer-order-meta";
+        note.textContent = `Note: ${order.customer_note}`;
+        card.append(note);
+      }
+
+      const itemList = document.createElement("ul");
+      itemList.className = "customer-order-items";
+      (order.items || []).forEach((item) => {
+        const line = document.createElement("li");
+        line.textContent = `${item.item_name} × ${item.quantity}`;
+        itemList.append(line);
+      });
+      card.append(itemList);
+      const total = document.createElement("p");
+      total.className = "customer-order-total";
+      total.textContent = `Total: ${new Intl.NumberFormat(undefined, {
+        style: "currency",
+        currency: order.restaurant?.currency || "USD",
+      }).format(Number(order.total))}`;
+      card.append(total);
+      customerOrders.append(card);
+    });
+  };
+
+  const initializeCustomer = async (user) => {
+    userId = user.id;
     cartStorageKey = `ethersclub-cart-v1:${userId}`;
+    orderStorageKey = `ethersclub-active-group-v1:${userId}`;
     loadCart();
-    if (isRestaurantPicker) {
+    fillProfile(user);
+    if (joinCode) {
+      const result = await invokeRestaurant({
+        action: "customer_group_join",
+        inviteCode: joinCode,
+      });
+      window.history.replaceState(null, "", "/app");
+      await loadGroupOrder(result);
+      window.location.hash = "cart";
+      return;
+    }
+
+    const savedOrderId = window.localStorage.getItem(orderStorageKey);
+    if (savedOrderId) {
+      const result = await invokeRestaurant({
+        action: "customer_group_read",
+        orderId: savedOrderId,
+      });
+      await loadGroupOrder(result);
+      return;
+    }
+
+    if (requestedRestaurantSlug) {
+      const availableRestaurants = await loadCustomerRestaurants();
+      const restaurant = availableRestaurants.find(
+        (entry) => entry.slug === requestedRestaurantSlug,
+      );
+      if (!restaurant) throw new Error("This restaurant is not available.");
+      window.history.replaceState(null, "", "/app");
+      await loadCustomerMenu(restaurant.id);
+      return;
+    }
+
+    if (storedRestaurantId) {
+      await loadCustomerMenu(storedRestaurantId);
+      return;
+    }
+
+    if (showRestaurantPicker) {
       document.title = "Choose a restaurant";
       await loadCustomerRestaurants();
       return;
     }
 
-    if (!isValidRestaurantSlug) {
-      window.location.replace("/app");
-      return;
-    }
-    await loadCustomerMenu(restaurantSlug);
+    await loadCustomerRestaurants();
   };
 
-  window.addEventListener("hashchange", showPage);
+  window.addEventListener("hashchange", () => {
+    showPage();
+    if (window.location.hash === "#tracking" && client) {
+      refreshCustomerOrders().catch((error) => {
+        setMessage(error.message || "Could not refresh order tracking.", "error");
+      });
+    }
+  });
   showPage();
 
   if (!window.supabase || !config?.url || !config?.publishableKey) {
@@ -443,27 +700,192 @@
     }
   });
 
+  profileForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const formData = new FormData(profileForm);
+    const nextProfile = {
+      display_name: String(formData.get("displayName") || "").trim(),
+      phone: String(formData.get("phone") || "").trim(),
+      address: String(formData.get("address") || "").trim(),
+      favorite_cuisine: String(formData.get("favoriteCuisine") || "").trim(),
+      dietary_preferences: String(formData.get("dietaryPreferences") || "").trim(),
+      allergies: String(formData.get("allergies") || "").trim(),
+      default_order_note: String(formData.get("defaultOrderNote") || "").trim(),
+    };
+    saveProfileButton.disabled = true;
+    setProfileMessage("Saving your profile…");
+    try {
+      const { data, error } = await client.auth.updateUser({
+        data: { ethersclub_profile: nextProfile },
+      });
+      if (error) throw error;
+      fillProfile(data.user);
+      setProfileMessage("Profile saved for all restaurants.", "success");
+    } catch (error) {
+      setProfileMessage(error.message || "Could not save your profile.", "error");
+    } finally {
+      saveProfileButton.disabled = false;
+    }
+  });
+
   client.auth.getSession().then(({ data, error }) => {
     if (error) {
       setMessage(error.message, "error");
       return;
     }
     if (!data.session) {
-      const loginUrl = isValidRestaurantSlug
-        ? `/?restaurant=${encodeURIComponent(restaurantSlug)}`
-        : "/";
+      const loginUrl = joinCode
+        ? `/?join=${encodeURIComponent(joinCode)}`
+        : requestedRestaurantSlug
+          ? `/?restaurant=${encodeURIComponent(requestedRestaurantSlug)}`
+          : "/";
       window.location.replace(loginUrl);
       return;
     }
 
-    currentUser.textContent =
-      data.session.user.email || data.session.user.phone || "Your account";
-    initializeCustomer(data.session.user.id).catch((loadError) => {
+    initializeCustomer(data.session.user).catch((loadError) => {
       setMessage(loadError.message || "Could not load restaurant menus.", "error");
     });
   }).catch((error) => {
     setMessage(error.message || "Could not verify your session.", "error");
   });
+
+  const createSharedOrder = async () => {
+    if (activeGroupOrderId) {
+      await refreshGroupOrder();
+      return groupOrder;
+    }
+    if (!selectedRestaurant || Object.keys(cart.items).length === 0) {
+      throw new Error("Add at least one item before inviting a friend.");
+    }
+    const result = await invokeRestaurant({
+      action: "customer_group_create",
+      restaurantId: selectedRestaurant.id,
+      items: Object.entries(cart.items).map(([itemId, quantity]) => ({
+        itemId,
+        quantity,
+      })),
+    });
+    await loadGroupOrder(result);
+    return result;
+  };
+
+  addFriendButton.addEventListener("click", async () => {
+    addFriendButton.disabled = true;
+    try {
+      const result = await createSharedOrder();
+      if (!result?.order?.invite_code) {
+        throw new Error("This order is already placed and no longer accepts new collaborators.");
+      }
+      renderGroupControls();
+      try {
+        await window.navigator.clipboard.writeText(groupInviteLink.value);
+        setMessage("Invite link copied. Send it to your friend to join the shared cart.", "success");
+      } catch {
+        groupInviteLink.focus();
+        groupInviteLink.select();
+        setMessage("Invite link is ready below. Copy and send it to your friend.", "success");
+      }
+    } catch (error) {
+      setMessage(error.message || "Could not create an invite link.", "error");
+    } finally {
+      renderGroupControls();
+    }
+  });
+
+  copyGroupInviteButton.addEventListener("click", async () => {
+    try {
+      await window.navigator.clipboard.writeText(groupInviteLink.value);
+      setMessage("Invite link copied.", "success");
+    } catch {
+      groupInviteLink.focus();
+      groupInviteLink.select();
+      setMessage("Copy is unavailable here. The invite link is selected for you.", "error");
+    }
+  });
+
+  refreshGroupOrderButton.addEventListener("click", async () => {
+    refreshGroupOrderButton.disabled = true;
+    try {
+      await refreshGroupOrder();
+      setMessage("Shared cart refreshed.", "success");
+    } catch (error) {
+      setMessage(error.message || "Could not refresh the shared cart.", "error");
+    } finally {
+      refreshGroupOrderButton.disabled = false;
+    }
+  });
+
+  checkoutForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    if (!checkoutForm.reportValidity()) return;
+    placeOrderButton.disabled = true;
+    setMessage("Placing your order…");
+    try {
+      await createSharedOrder();
+      const result = await invokeRestaurant({
+        action: "customer_place_order",
+        orderId: activeGroupOrderId,
+        deliveryAddress: orderAddress.value.trim(),
+        customerPhone: orderPhone.value.trim(),
+        customerNote: orderNote.value.trim(),
+      });
+      if (!result?.group) throw new Error("The order service returned an invalid placed order.");
+      applyGroupOrder(result.group);
+      window.location.hash = "tracking";
+      await refreshCustomerOrders();
+      setMessage("Order placed. You and your collaborators can track it here.", "success");
+    } catch (error) {
+      setMessage(error.message || "Could not place this order.", "error");
+    } finally {
+      renderGroupControls();
+    }
+  });
+
+  orderAddress.addEventListener("input", renderGroupControls);
+  refreshOrdersButton.addEventListener("click", () => {
+    refreshCustomerOrders().catch((error) => {
+      setMessage(error.message || "Could not refresh order tracking.", "error");
+    });
+  });
+
+  changeRestaurantLink.addEventListener("click", async (event) => {
+    event.preventDefault();
+    const hasDraftGroup = groupOrder?.order?.status === "draft";
+    if (
+      (Object.keys(cart.items).length || hasDraftGroup) &&
+      !window.confirm("Switching restaurants will clear this tab's cart. Your collaborators can keep using their invite link. Continue?")
+    ) {
+      return;
+    }
+    if (orderStorageKey) window.localStorage.removeItem(orderStorageKey);
+    window.sessionStorage.removeItem(selectedRestaurantKey);
+    activeGroupOrderId = null;
+    groupOrder = null;
+    selectedRestaurant = null;
+    cart = { restaurantId: null, items: {} };
+    persistCart();
+    showRestaurantPicker = true;
+    window.location.hash = "restaurant-picker";
+    showPage();
+    try {
+      await loadCustomerRestaurants();
+    } catch (error) {
+      setMessage(error.message || "Could not load restaurants.", "error");
+    }
+  });
+
+  window.setInterval(() => {
+    if (window.location.hash === "#cart" && activeGroupOrderId) {
+      refreshGroupOrder().catch((error) => {
+        setMessage(error.message || "Could not refresh the shared cart.", "error");
+      });
+    } else if (window.location.hash === "#tracking") {
+      refreshCustomerOrders().catch((error) => {
+        setMessage(error.message || "Could not refresh order tracking.", "error");
+      });
+    }
+  }, 15000);
 
   signOutButton.addEventListener("click", async () => {
     signOutButton.disabled = true;

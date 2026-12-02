@@ -10,6 +10,13 @@ type RequestBody = {
   action?: string;
   restaurantId?: string;
   restaurantSlug?: string;
+  orderId?: string;
+  inviteCode?: string;
+  status?: string;
+  items?: unknown;
+  deliveryAddress?: string;
+  customerPhone?: string;
+  customerNote?: string;
   itemId?: string;
   name?: string;
   description?: string;
@@ -74,6 +81,28 @@ function requireUuid(value: unknown, label: string) {
     throw new RequestError(`${label} is invalid.`, 400);
   }
   return value;
+}
+
+function parseOrderItems(value: unknown) {
+  if (!Array.isArray(value) || value.length === 0 || value.length > 100) {
+    throw new RequestError("Add between 1 and 100 items before continuing.", 400);
+  }
+  const seen = new Set<string>();
+  return value.map((entry) => {
+    if (!isRecord(entry)) {
+      throw new RequestError("The order contains an invalid item.", 400);
+    }
+    const itemId = requireUuid(entry.itemId, "Menu item ID");
+    const quantity = entry.quantity;
+    if (!Number.isInteger(quantity) || (quantity as number) < 1 || (quantity as number) > 1000000) {
+      throw new RequestError("Item quantities must be whole numbers greater than zero.", 400);
+    }
+    if (seen.has(itemId)) {
+      throw new RequestError("The order contains a duplicate item.", 400);
+    }
+    seen.add(itemId);
+    return { itemId, quantity: quantity as number };
+  });
 }
 
 function checkQueryError(error: { message: string } | null, message: string) {
@@ -180,6 +209,52 @@ Deno.serve(async (request: Request) => {
       if (data?.role !== "manager") {
         throw new RequestError("You are not a manager of this restaurant.", 403);
       }
+    };
+
+    const getGroupOrder = async (orderId: string) => {
+      const { data: membership, error: membershipError } = await serviceClient
+        .from("customer_order_collaborators")
+        .select("role")
+        .eq("order_id", orderId)
+        .eq("user_id", authData.user.id)
+        .maybeSingle();
+      checkQueryError(membershipError, "Could not verify access to this shared order.");
+      if (!membership) throw new RequestError("You are not part of this shared order.", 403);
+
+      const { data: order, error: orderError } = await serviceClient
+        .from("customer_orders")
+        .select("id, restaurant_id, created_by, invite_code, status, total, created_at, updated_at, placed_at")
+        .eq("id", orderId)
+        .maybeSingle();
+      checkQueryError(orderError, "Could not load this shared order.");
+      if (!order) throw new RequestError("Shared order not found.", 404);
+
+      const [restaurantResult, itemsResult, collaboratorsResult] = await Promise.all([
+        serviceClient
+          .from("restaurants")
+          .select("id, name, currency")
+          .eq("id", order.restaurant_id)
+          .maybeSingle(),
+        serviceClient
+          .from("customer_order_items")
+          .select("id, menu_item_id, item_name, unit_price, quantity, added_by")
+          .eq("order_id", orderId)
+          .order("created_at"),
+        serviceClient
+          .from("customer_order_collaborators")
+          .select("user_id, role, joined_at")
+          .eq("order_id", orderId)
+          .order("joined_at"),
+      ]);
+      checkQueryError(restaurantResult.error, "Could not load the restaurant for this order.");
+      checkQueryError(itemsResult.error, "Could not load shared order items.");
+      checkQueryError(collaboratorsResult.error, "Could not load order collaborators.");
+      return {
+        order,
+        restaurant: restaurantResult.data,
+        items: itemsResult.data || [],
+        collaborators: collaboratorsResult.data || [],
+      };
     };
 
     if (body.action === "admin_list_restaurants") {
@@ -354,6 +429,197 @@ Deno.serve(async (request: Request) => {
       return respond({ restaurant, items: items || [] });
     }
 
+    if (body.action === "customer_group_create") {
+      const restaurantId = requireUuid(body.restaurantId, "Restaurant ID");
+      const orderItems = parseOrderItems(body.items);
+      const { data: restaurant, error: restaurantError } = await serviceClient
+        .from("restaurants")
+        .select("id")
+        .eq("id", restaurantId)
+        .eq("is_active", true)
+        .maybeSingle();
+      checkQueryError(restaurantError, "Could not verify this restaurant.");
+      if (!restaurant) throw new RequestError("This restaurant is not available.", 404);
+
+      const itemIds = orderItems.map((item) => item.itemId);
+      const { data: menuItems, error: menuError } = await serviceClient
+        .from("menu_items")
+        .select("id, name, price, quantity, is_available, is_active")
+        .eq("restaurant_id", restaurantId)
+        .in("id", itemIds)
+        .eq("is_active", true)
+        .eq("is_available", true);
+      checkQueryError(menuError, "Could not verify the menu items.");
+      if (!menuItems || menuItems.length !== orderItems.length) {
+        throw new RequestError("An item is no longer available at this restaurant.", 409);
+      }
+
+      const menuById = new Map(menuItems.map((item) => [item.id, item]));
+      const lines = orderItems.map((item) => {
+        const menuItem = menuById.get(item.itemId);
+        if (!menuItem || item.quantity > menuItem.quantity) {
+          throw new RequestError("An item no longer has enough stock.", 409);
+        }
+        return {
+          menu_item_id: item.itemId,
+          item_name: menuItem.name,
+          unit_price: menuItem.price,
+          quantity: item.quantity,
+          added_by: authData.user.id,
+        };
+      });
+
+      const inviteCode = `${crypto.randomUUID()}${crypto.randomUUID()}`;
+      const { data: order, error: orderError } = await serviceClient
+        .from("customer_orders")
+        .insert({
+          restaurant_id: restaurantId,
+          created_by: authData.user.id,
+          invite_code: inviteCode,
+        })
+        .select("id")
+        .single();
+      checkQueryError(orderError, "Could not create the shared order.");
+
+      try {
+        const { error: memberError } = await serviceClient
+          .from("customer_order_collaborators")
+          .insert({
+            order_id: order.id,
+            user_id: authData.user.id,
+            role: "owner",
+          });
+        checkQueryError(memberError, "Could not create the order owner.");
+
+        const { error: itemsError } = await serviceClient
+          .from("customer_order_items")
+          .insert(lines.map((line) => ({ ...line, order_id: order.id })));
+        checkQueryError(itemsError, "Could not add items to the shared order.");
+      } catch (error) {
+        const { error: cleanupError } = await serviceClient
+          .from("customer_orders")
+          .delete()
+          .eq("id", order.id);
+        if (cleanupError) {
+          console.error("Could not clean up an incomplete shared order:", cleanupError.message);
+        }
+        throw error;
+      }
+
+      return respond(await getGroupOrder(order.id), 201);
+    }
+
+    if (body.action === "customer_group_join") {
+      const inviteCode = requiredText(body.inviteCode, "Invite code", 100);
+      if (!/^[a-f0-9-]{72}$/i.test(inviteCode)) {
+        throw new RequestError("This invite link is invalid.", 400);
+      }
+      const { data: orderId, error } = await serviceClient.rpc("join_customer_order", {
+        p_invite_code: inviteCode,
+        p_user_id: authData.user.id,
+      });
+      if (error) {
+        console.error("Could not join shared order:", error.message);
+        throw new RequestError(error.message || "Could not join this shared order.", 404);
+      }
+      return respond(await getGroupOrder(orderId));
+    }
+
+    if (body.action === "customer_group_read") {
+      const orderId = requireUuid(body.orderId, "Order ID");
+      return respond(await getGroupOrder(orderId));
+    }
+
+    if (body.action === "customer_group_update_item") {
+      const orderId = requireUuid(body.orderId, "Order ID");
+      const itemId = requireUuid(body.itemId, "Menu item ID");
+      const quantity = body.quantity;
+      if (typeof quantity !== "number" || !Number.isInteger(quantity) || quantity < 0 || quantity > 1000000) {
+        throw new RequestError("Item quantity must be a whole number between zero and 1,000,000.", 400);
+      }
+      const group = await getGroupOrder(orderId);
+      if (group.order.status !== "draft") {
+        throw new RequestError("This order is no longer open for changes.", 409);
+      }
+      const { error } = await serviceClient.rpc("update_customer_order_item", {
+        p_order_id: orderId,
+        p_user_id: authData.user.id,
+        p_menu_item_id: itemId,
+        p_quantity: quantity,
+      });
+      if (error) {
+        console.error("Could not update shared order item:", error.message);
+        throw new RequestError(error.message || "Could not update the shared cart.", 409);
+      }
+      return respond(await getGroupOrder(orderId));
+    }
+
+    if (body.action === "customer_place_order") {
+      const orderId = requireUuid(body.orderId, "Order ID");
+      await getGroupOrder(orderId);
+      const deliveryAddress = requiredText(body.deliveryAddress, "Delivery address", 500);
+      const customerPhone = optionalText(body.customerPhone, "Contact phone", 40) || "";
+      const customerNote = optionalText(body.customerNote, "Order note", 1000) || "";
+      const { data, error } = await serviceClient.rpc("place_customer_order", {
+        p_order_id: orderId,
+        p_user_id: authData.user.id,
+        p_delivery_address: deliveryAddress,
+        p_customer_phone: customerPhone,
+        p_customer_note: customerNote,
+      });
+      if (error) {
+        console.error("Could not place customer order:", error.message);
+        throw new RequestError(error.message || "Could not place this order.", 409);
+      }
+      return respond({ result: data, group: await getGroupOrder(orderId) });
+    }
+
+    if (body.action === "customer_list_orders") {
+      const { data: memberships, error: membershipError } = await serviceClient
+        .from("customer_order_collaborators")
+        .select("order_id")
+        .eq("user_id", authData.user.id)
+        .order("joined_at", { ascending: false })
+        .limit(100);
+      checkQueryError(membershipError, "Could not load your order access.");
+      const orderIds = (memberships || []).map((membership) => membership.order_id);
+      if (orderIds.length === 0) return respond({ orders: [] });
+
+      const { data: orders, error: orderError } = await serviceClient
+        .from("customer_orders")
+        .select("id, restaurant_id, created_by, status, total, delivery_address, customer_phone, customer_note, created_at, updated_at, placed_at")
+        .in("id", orderIds)
+        .neq("status", "draft")
+        .order("created_at", { ascending: false });
+      checkQueryError(orderError, "Could not load your orders.");
+      if (!orders?.length) return respond({ orders: [] });
+
+      const listedOrderIds = orders.map((order) => order.id);
+      const restaurantIds = [...new Set(orders.map((order) => order.restaurant_id))];
+      const [itemsResult, restaurantResult] = await Promise.all([
+        serviceClient
+          .from("customer_order_items")
+          .select("order_id, item_name, unit_price, quantity")
+          .in("order_id", listedOrderIds)
+          .order("created_at"),
+        serviceClient
+          .from("restaurants")
+          .select("id, name, currency")
+          .in("id", restaurantIds),
+      ]);
+      checkQueryError(itemsResult.error, "Could not load your order items.");
+      checkQueryError(restaurantResult.error, "Could not load order restaurants.");
+      const restaurantNames = new Map((restaurantResult.data || []).map((restaurant) => [restaurant.id, restaurant]));
+      const orderLines = itemsResult.data || [];
+      return respond({
+        orders: orders.map((order) => ({
+          ...order,
+          restaurant: restaurantNames.get(order.restaurant_id) || null,
+          items: orderLines.filter((item) => item.order_id === order.id),
+        })),
+      });
+    }
+
     if (body.action === "manager_list_restaurants") {
       const { data: memberships, error } = await serviceClient
         .from("restaurant_memberships")
@@ -421,6 +687,79 @@ Deno.serve(async (request: Request) => {
         .order("name");
       checkQueryError(error, "Could not load menu items.");
       return respond({ items: data || [] });
+    }
+
+    if (body.action === "manager_list_orders") {
+      const restaurantId = requireUuid(body.restaurantId, "Restaurant ID");
+      await requireRestaurantManager(restaurantId);
+      const { data: orders, error } = await serviceClient
+        .from("customer_orders")
+        .select("id, created_by, status, total, delivery_address, customer_phone, customer_note, created_at, updated_at, placed_at")
+        .eq("restaurant_id", restaurantId)
+        .neq("status", "draft")
+        .order("created_at", { ascending: false })
+        .limit(100);
+      checkQueryError(error, "Could not load restaurant orders.");
+      if (!orders?.length) return respond({ orders: [] });
+
+      const orderIds = orders.map((order) => order.id);
+      const [itemsResult, collaboratorsResult] = await Promise.all([
+        serviceClient
+          .from("customer_order_items")
+          .select("order_id, item_name, unit_price, quantity")
+          .in("order_id", orderIds)
+          .order("created_at"),
+        serviceClient
+          .from("customer_order_collaborators")
+          .select("order_id, user_id, role")
+          .in("order_id", orderIds),
+      ]);
+      checkQueryError(itemsResult.error, "Could not load restaurant order items.");
+      checkQueryError(collaboratorsResult.error, "Could not load order participants.");
+      const orderLines = itemsResult.data || [];
+      const participants = collaboratorsResult.data || [];
+      return respond({
+        orders: orders.map((order) => ({
+          ...order,
+          items: orderLines.filter((item) => item.order_id === order.id),
+          collaborators: participants.filter((member) => member.order_id === order.id),
+        })),
+      });
+    }
+
+    if (body.action === "manager_update_order_status") {
+      const orderId = requireUuid(body.orderId, "Order ID");
+      const nextStatus = body.status;
+      const allowedStatuses = ["accepted", "preparing", "ready", "completed", "cancelled"];
+      if (typeof nextStatus !== "string" || !allowedStatuses.includes(nextStatus)) {
+        throw new RequestError("The requested order status is invalid.", 400);
+      }
+
+      const { data: order, error } = await serviceClient
+        .from("customer_orders")
+        .select("id, restaurant_id, status")
+        .eq("id", orderId)
+        .maybeSingle();
+      checkQueryError(error, "Could not load this order.");
+      if (!order) throw new RequestError("Order not found.", 404);
+      await requireRestaurantManager(order.restaurant_id);
+
+      const allowedTransitions: Record<string, string[]> = {
+        placed: ["accepted", "preparing", "cancelled"],
+        accepted: ["preparing", "cancelled"],
+        preparing: ["ready", "cancelled"],
+        ready: ["completed"],
+      };
+      if (!allowedTransitions[order.status]?.includes(nextStatus)) {
+        throw new RequestError("This order cannot move to that status.", 409);
+      }
+
+      const { error: updateError } = await serviceClient
+        .from("customer_orders")
+        .update({ status: nextStatus })
+        .eq("id", orderId);
+      checkQueryError(updateError, "Could not update order status.");
+      return respond({ updated: true, orderId, status: nextStatus });
     }
 
     if (body.action === "manager_save_menu_item") {

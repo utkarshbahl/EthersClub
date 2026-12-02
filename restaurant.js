@@ -6,6 +6,8 @@
   const profileForm = document.getElementById("profileForm");
   const menuItemForm = document.getElementById("menuItemForm");
   const menuRows = document.getElementById("menuRows");
+  const orderRows = document.getElementById("orderRows");
+  const refreshOrdersButton = document.getElementById("refreshManagerOrders");
   const signOutButton = document.getElementById("signOut");
   const newMenuItemButton = document.getElementById("newMenuItem");
   const cancelMenuEditButton = document.getElementById("cancelMenuEdit");
@@ -131,6 +133,85 @@
     });
   };
 
+  const renderOrders = (orders) => {
+    orderRows.replaceChildren();
+    if (orders.length === 0) {
+      const row = document.createElement("tr");
+      const cell = document.createElement("td");
+      cell.className = "admin-empty";
+      cell.colSpan = 7;
+      cell.textContent = "No orders have been placed yet.";
+      row.append(cell);
+      orderRows.append(row);
+      return;
+    }
+
+    orders.forEach((order) => {
+      const row = document.createElement("tr");
+      addCell(row, order.id.slice(0, 8));
+      addCell(row, new Date(order.placed_at || order.created_at).toLocaleString());
+      addCell(
+        row,
+        (order.items || []).map((item) => `${item.item_name} × ${item.quantity}`).join(", "),
+      );
+      addCell(row, formatPrice(order.total));
+      const delivery = document.createElement("td");
+      const address = document.createElement("span");
+      address.textContent = order.delivery_address || "No delivery address";
+      delivery.append(address);
+      if (order.customer_phone) {
+        const phone = document.createElement("span");
+        phone.className = "admin-user-id";
+        phone.textContent = order.customer_phone;
+        delivery.append(phone);
+      }
+      if (order.customer_note) {
+        const note = document.createElement("span");
+        note.className = "admin-user-id";
+        note.textContent = order.customer_note;
+        delivery.append(note);
+      }
+      if ((order.collaborators || []).length > 1) {
+        const collaboration = document.createElement("span");
+        collaboration.className = "admin-user-id";
+        collaboration.textContent = `Group order · ${order.collaborators.length} people`;
+        delivery.append(collaboration);
+      }
+      row.append(delivery);
+      addCell(row, order.status);
+
+      const actionCell = document.createElement("td");
+      const transitions = {
+        placed: ["accepted", "preparing", "cancelled"],
+        accepted: ["preparing", "cancelled"],
+        preparing: ["ready", "cancelled"],
+        ready: ["completed"],
+      };
+      const nextStatuses = transitions[order.status] || [];
+      if (nextStatuses.length > 0) {
+        const select = document.createElement("select");
+        select.className = "admin-search";
+        select.setAttribute("aria-label", `Update order ${order.id.slice(0, 8)} status`);
+        nextStatuses.forEach((status) => {
+          const option = document.createElement("option");
+          option.value = status;
+          option.textContent = status[0].toUpperCase() + status.slice(1);
+          select.append(option);
+        });
+        const saveButton = document.createElement("button");
+        saveButton.className = "admin-row-action";
+        saveButton.type = "button";
+        saveButton.textContent = "Save";
+        saveButton.addEventListener("click", () => updateOrderStatus(order.id, select.value, saveButton));
+        actionCell.append(select, saveButton);
+      } else {
+        actionCell.textContent = "—";
+      }
+      row.append(actionCell);
+      orderRows.append(row);
+    });
+  };
+
   const resetMenuForm = () => {
     menuItemForm.reset();
     setField(menuItemForm, "itemId", "");
@@ -156,7 +237,7 @@
   const loadRestaurantData = async () => {
     if (!selectedRestaurant) return;
     showMessage("Loading restaurant and menu…");
-    const [profileResult, menuResult] = await Promise.all([
+    const [profileResult, menuResult, ordersResult] = await Promise.all([
       invokeRestaurant({
         action: "manager_list_restaurants",
       }),
@@ -164,8 +245,16 @@
         action: "manager_list_menu",
         restaurantId: selectedRestaurant.id,
       }),
+      invokeRestaurant({
+        action: "manager_list_orders",
+        restaurantId: selectedRestaurant.id,
+      }),
     ]);
-    if (!Array.isArray(profileResult?.restaurants) || !Array.isArray(menuResult?.items)) {
+    if (
+      !Array.isArray(profileResult?.restaurants) ||
+      !Array.isArray(menuResult?.items) ||
+      !Array.isArray(ordersResult?.orders)
+    ) {
       throw new Error("The restaurant service returned incomplete restaurant or menu data.");
     }
     restaurants = profileResult.restaurants;
@@ -177,6 +266,7 @@
     }
     fillProfile(selectedRestaurant);
     renderMenu(menuResult.items);
+    renderOrders(ordersResult.orders);
     managerContent.hidden = false;
     showMessage("");
   };
@@ -208,6 +298,23 @@
     restaurantSelect.disabled = false;
     selectedRestaurant = restaurants[0];
     await loadRestaurantData();
+  };
+
+  const updateOrderStatus = async (orderId, status, button) => {
+    button.disabled = true;
+    showMessage("Updating order status…");
+    try {
+      await invokeRestaurant({
+        action: "manager_update_order_status",
+        orderId,
+        status,
+      });
+      await loadRestaurantData();
+      showMessage("Order status updated.", "success");
+    } catch (error) {
+      showMessage(error.message || "Could not update order status.", "error");
+      button.disabled = false;
+    }
   };
 
   const start = async () => {
@@ -262,6 +369,12 @@
     resetMenuForm();
     loadRestaurantData().catch((error) => {
       showMessage(error.message || "Could not load restaurant data.", "error");
+    });
+
+    refreshOrdersButton.addEventListener("click", () => {
+      loadRestaurantData().catch((error) => {
+        showMessage(error.message || "Could not refresh restaurant orders.", "error");
+      });
     });
   });
 

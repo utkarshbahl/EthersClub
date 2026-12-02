@@ -360,6 +360,137 @@
   text-align: right;
 }
 
+.group-order-tools {
+  display: grid;
+  gap: 14px;
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px solid #e5e5e5;
+}
+
+.group-order-summary,
+.checkout-note {
+  margin: 0;
+  color: #555;
+  font-size: 0.82rem;
+  line-height: 1.5;
+}
+
+.group-invite label,
+.checkout-form label,
+.profile-form label {
+  display: grid;
+  gap: 7px;
+  color: #333;
+  font-size: 0.76rem;
+  font-weight: 700;
+}
+
+.group-invite-row {
+  display: flex;
+  gap: 10px;
+  margin-top: 7px;
+}
+
+.group-invite-row .admin-search {
+  flex: 1;
+  min-width: 0;
+}
+
+.checkout-form,
+.profile-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.checkout-form .admin-search,
+.profile-form .admin-search {
+  width: 100%;
+}
+
+.checkout-form textarea,
+.profile-form textarea {
+  height: auto;
+  min-height: 70px;
+  padding: 10px 12px;
+  resize: vertical;
+}
+
+.profile-form-wide {
+  grid-column: 1 / -1;
+}
+
+.profile-identity {
+  margin: 16px 0 24px;
+  color: #555;
+  font-size: 0.84rem;
+}
+
+.customer-orders-list {
+  display: grid;
+  gap: 14px;
+  margin-top: 24px;
+}
+
+.customer-order-card {
+  padding: 20px;
+  border: 1px solid #e5e5e5;
+  border-radius: 12px;
+  background: #fff;
+}
+
+.customer-order-heading,
+.customer-order-status-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.customer-order-heading h2 {
+  margin: 0;
+  color: #111;
+  font-size: 1rem;
+}
+
+.customer-order-meta,
+.customer-order-address {
+  margin: 6px 0 0;
+  color: #666;
+  font-size: 0.78rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.customer-order-status {
+  display: inline-flex;
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: #f0f0f0;
+  color: #222;
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: capitalize;
+  white-space: nowrap;
+}
+
+.customer-order-items {
+  margin: 14px 0 0;
+  padding-left: 18px;
+  color: #444;
+  font-size: 0.8rem;
+  line-height: 1.6;
+}
+
+.customer-order-total {
+  margin: 14px 0 0;
+  color: #111;
+  font-size: 0.88rem;
+  font-weight: 700;
+  text-align: right;
+}
+
 .admin-card {
   width: min(100%, 1120px);
   padding: clamp(22px, 4vw, 42px);
@@ -793,6 +924,26 @@
   .manager-section-heading {
     align-items: flex-start;
     flex-direction: column;
+  }
+
+  .checkout-form,
+  .profile-form {
+    grid-template-columns: 1fr;
+  }
+
+  .profile-form-wide {
+    grid-column: auto;
+  }
+
+  .group-invite-row,
+  .customer-order-heading,
+  .customer-order-status-row {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .customer-order-card {
+    padding: 16px;
   }
 
   .cart-item {

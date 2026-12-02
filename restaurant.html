@@ -42,6 +42,34 @@
       </p>
 
       <div id="managerContent" hidden>
+        <section class="manager-card" aria-labelledby="orders-title">
+          <div class="manager-section-heading">
+            <div>
+              <h2 id="orders-title">Incoming orders</h2>
+              <p>Review submitted orders and keep customers updated as you prepare them.</p>
+            </div>
+            <button class="portal-button portal-button-secondary" id="refreshManagerOrders" type="button">
+              Refresh orders
+            </button>
+          </div>
+          <div class="admin-table-wrap">
+            <table class="admin-table">
+              <thead>
+                <tr>
+                  <th scope="col">Order</th>
+                  <th scope="col">Placed</th>
+                  <th scope="col">Items</th>
+                  <th scope="col">Total</th>
+                  <th scope="col">Delivery details</th>
+                  <th scope="col">Status</th>
+                  <th scope="col">Update</th>
+                </tr>
+              </thead>
+              <tbody id="orderRows"></tbody>
+            </table>
+          </div>
+        </section>
+
         <section class="manager-card" aria-labelledby="profile-title">
           <div class="manager-section-heading">
             <div>

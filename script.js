@@ -9,11 +9,15 @@
   const emailSubmit = document.getElementById("emailSubmit");
   const signupToggle = document.getElementById("toggleSignup");
   const rememberPreferenceKey = "ethersclub-remember";
-  const requestedRestaurant = new URLSearchParams(window.location.search).get("restaurant");
+  const signInQuery = new URLSearchParams(window.location.search);
+  const requestedRestaurant = signInQuery.get("restaurant");
+  const requestedJoin = signInQuery.get("join");
   const postAuthPath =
-    requestedRestaurant && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(requestedRestaurant)
-      ? `/app?restaurant=${encodeURIComponent(requestedRestaurant)}`
-      : "/app";
+    requestedJoin && /^[a-f0-9-]{72}$/i.test(requestedJoin)
+      ? `/app?join=${encodeURIComponent(requestedJoin)}`
+      : requestedRestaurant && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(requestedRestaurant)
+        ? `/app?restaurant=${encodeURIComponent(requestedRestaurant)}`
+        : "/app";
 
   let supabaseClient = null;
   let isSignup = false;
