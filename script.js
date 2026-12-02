@@ -9,6 +9,11 @@
   const emailSubmit = document.getElementById("emailSubmit");
   const signupToggle = document.getElementById("toggleSignup");
   const rememberPreferenceKey = "ethersclub-remember";
+  const requestedRestaurant = new URLSearchParams(window.location.search).get("restaurant");
+  const postAuthPath =
+    requestedRestaurant && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(requestedRestaurant)
+      ? `/${encodeURIComponent(requestedRestaurant)}`
+      : "/app";
 
   let supabaseClient = null;
   let isSignup = false;
@@ -75,7 +80,7 @@
         (event === "INITIAL_SESSION" || event === "SIGNED_IN")
       ) {
         redirecting = true;
-        window.setTimeout(() => window.location.replace("/app"), 0);
+        window.setTimeout(() => window.location.replace(postAuthPath), 0);
       }
     });
 

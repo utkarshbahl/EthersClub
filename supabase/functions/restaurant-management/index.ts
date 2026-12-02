@@ -9,6 +9,7 @@ const corsHeaders = {
 type RequestBody = {
   action?: string;
   restaurantId?: string;
+  restaurantSlug?: string;
   itemId?: string;
   name?: string;
   description?: string;
@@ -324,11 +325,19 @@ Deno.serve(async (request: Request) => {
     }
 
     if (body.action === "customer_list_menu") {
-      const restaurantId = requireUuid(body.restaurantId, "Restaurant ID");
+      const restaurantSlug = body.restaurantSlug === undefined
+        ? undefined
+        : requiredText(body.restaurantSlug, "Restaurant slug", 120);
+      if (restaurantSlug && !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(restaurantSlug)) {
+        throw new RequestError("Restaurant slug is invalid.", 400);
+      }
+      const restaurantFilter = restaurantSlug === undefined
+        ? { column: "id", value: requireUuid(body.restaurantId, "Restaurant ID") }
+        : { column: "slug", value: restaurantSlug };
       const { data: restaurant, error: restaurantError } = await serviceClient
         .from("restaurants")
-        .select("id, name, currency")
-        .eq("id", restaurantId)
+        .select("id, name, slug, description, category, currency")
+        .eq(restaurantFilter.column, restaurantFilter.value)
         .eq("is_active", true)
         .maybeSingle();
       checkQueryError(restaurantError, "Could not load this restaurant.");
@@ -337,7 +346,7 @@ Deno.serve(async (request: Request) => {
       const { data: items, error } = await serviceClient
         .from("menu_items")
         .select("id, name, description, category, price, quantity, is_available, is_active, image_url")
-        .eq("restaurant_id", restaurantId)
+        .eq("restaurant_id", restaurant.id)
         .eq("is_active", true)
         .order("category")
         .order("name");
