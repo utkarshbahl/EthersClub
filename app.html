@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#030303" />
+    <meta name="description" content="Explore EthersClub." />
+    <title>EthersClub</title>
+    <link rel="stylesheet" href="styles.css" />
+    <link rel="stylesheet" href="app-pages.css" />
+    <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script defer src="supabase-config.js"></script>
+    <script defer src="app.js"></script>
+  </head>
+  <body>
+    <div class="background-doodles" aria-hidden="true"></div>
+    <header class="app-header">
+      <a class="app-brand" href="#menu" aria-label="EthersClub home">EthersClub</a>
+      <nav class="app-nav" aria-label="Main navigation">
+        <a href="#menu">Menu</a>
+        <a href="#cart">Cart</a>
+        <a href="#about">About us</a>
+        <a href="#details">Details</a>
+      </nav>
+      <div class="app-account">
+        <a class="portal-link" href="admin.html">Admin</a>
+        <button class="portal-button portal-button-secondary" id="signOut" type="button">
+          Sign out
+        </button>
+      </div>
+    </header>
+    <main class="app-shell">
+      <section class="app-panel" id="menu" data-page aria-labelledby="menu-title">
+        <p class="app-eyebrow">ETHERSCLUB</p>
+        <h1 id="menu-title">Menu</h1>
+        <p class="app-description">Explore the EthersClub menu.</p>
+      </section>
+      <section class="app-panel" id="cart" data-page aria-labelledby="cart-title" hidden>
+        <p class="app-eyebrow">YOUR ORDER</p>
+        <h1 id="cart-title">Cart</h1>
+        <p class="app-description">Your cart is empty.</p>
+      </section>
+      <section class="app-panel" id="about" data-page aria-labelledby="about-title" hidden>
+        <p class="app-eyebrow">GET TO KNOW US</p>
+        <h1 id="about-title">About us</h1>
+        <p class="app-description">Welcome to EthersClub.</p>
+      </section>
+      <section class="app-panel" id="details" data-page aria-labelledby="details-title" hidden>
+        <p class="app-eyebrow">YOUR ACCOUNT</p>
+        <h1 id="details-title">Details</h1>
+        <p class="app-description">Signed in as <span id="currentUser">Loading…</span></p>
+      </section>
+      <p id="pageMessage" class="portal-message" role="status" aria-live="polite"></p>
+    </main>
+  </body>
+</html>

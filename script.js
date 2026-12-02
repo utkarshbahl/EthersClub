@@ -75,7 +75,7 @@
         (event === "INITIAL_SESSION" || event === "SIGNED_IN")
       ) {
         redirecting = true;
-        window.setTimeout(() => window.location.replace("coming-soon.html"), 0);
+        window.setTimeout(() => window.location.replace("app.html"), 0);
       }
     });
 

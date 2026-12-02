@@ -3,6 +3,29 @@
   const currentUser = document.getElementById("currentUser");
   const pageMessage = document.getElementById("pageMessage");
   const signOutButton = document.getElementById("signOut");
+  const pages = Array.from(document.querySelectorAll("[data-page]"));
+  const navigationLinks = Array.from(document.querySelectorAll(".app-nav a"));
+
+  const showPage = () => {
+    const requestedPage = window.location.hash.slice(1);
+    const activePage = pages.some((page) => page.id === requestedPage)
+      ? requestedPage
+      : "menu";
+
+    pages.forEach((page) => {
+      page.hidden = page.id !== activePage;
+    });
+    navigationLinks.forEach((link) => {
+      if (link.hash === `#${activePage}`) {
+        link.setAttribute("aria-current", "page");
+      } else {
+        link.removeAttribute("aria-current");
+      }
+    });
+  };
+
+  window.addEventListener("hashchange", showPage);
+  showPage();
 
   const showError = (message) => {
     pageMessage.textContent = message;
