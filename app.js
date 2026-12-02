@@ -5,6 +5,7 @@
   const signOutButton = document.getElementById("signOut");
   const pages = Array.from(document.querySelectorAll("[data-page]"));
   const navigationLinks = Array.from(document.querySelectorAll(".app-nav a"));
+  const changeRestaurantLink = document.getElementById("changeRestaurant");
   const appBrand = document.getElementById("appBrand");
   const appNav = document.getElementById("appNav");
   const customerRestaurants = document.getElementById("customerRestaurants");
@@ -16,13 +17,19 @@
   const restaurantCategory = document.getElementById("restaurantCategory");
   const restaurantDescription = document.getElementById("restaurantDescription");
   const restaurantAboutDescription = document.getElementById("restaurantAboutDescription");
+  const selectedRestaurantKey = "ethersclub-selected-restaurant";
   const pathname = window.location.pathname.replace(/\/+$/, "") || "/";
   const requestedRestaurantSlug = new URLSearchParams(window.location.search).get("restaurant");
-  const isRestaurantPicker = pathname === "/app" && !requestedRestaurantSlug;
+  const storedRestaurantId = window.sessionStorage.getItem(selectedRestaurantKey) || "";
+  const isRestaurantPicker =
+    pathname === "/app" && !requestedRestaurantSlug && !storedRestaurantId;
   const restaurantSlug = pathname === "/app"
     ? requestedRestaurantSlug || ""
     : pathname.slice(1);
   const isValidRestaurantSlug = /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(restaurantSlug);
+  if (pathname === "/app" && requestedRestaurantSlug) {
+    window.history.replaceState(null, "", "/app");
+  }
 
   let client = null;
   let cartStorageKey = null;
@@ -194,7 +201,12 @@
     restaurants.forEach((restaurant) => {
       const card = document.createElement("a");
       card.className = "restaurant-picker-card";
-      card.href = `/app?restaurant=${encodeURIComponent(restaurant.slug)}`;
+      card.href = "/app";
+      card.addEventListener("click", (event) => {
+        event.preventDefault();
+        window.sessionStorage.setItem(selectedRestaurantKey, restaurant.id);
+        window.location.assign("/app");
+      });
 
       const name = document.createElement("h2");
       name.textContent = restaurant.name;
@@ -324,14 +336,17 @@
     renderCart();
   };
 
-  const loadCustomerMenu = async (slug) => {
+  const loadCustomerMenu = async (slug, restaurantId, restaurantDetails = null) => {
     customerMenu.textContent = "Loading menu…";
     let result;
     try {
-      result = await invokeRestaurant({
-        action: "customer_list_menu",
-        restaurantSlug: slug,
-      });
+      const request = { action: "customer_list_menu" };
+      if (slug) {
+        request.restaurantSlug = slug;
+      } else {
+        request.restaurantId = restaurantId;
+      }
+      result = await invokeRestaurant(request);
     } catch (error) {
       if (error.message !== "Restaurant ID is invalid.") throw error;
 
@@ -355,10 +370,16 @@
     if (!result?.restaurant || !Array.isArray(result.items)) {
       throw new Error("The restaurant service returned an invalid menu.");
     }
+    if (restaurantDetails) {
+      result.restaurant = { ...restaurantDetails, ...result.restaurant };
+    }
     selectedRestaurant = result.restaurant;
+    if (pathname === "/app" && requestedRestaurantSlug) {
+      window.sessionStorage.setItem(selectedRestaurantKey, selectedRestaurant.id);
+    }
     menuItems = result.items;
     appBrand.textContent = selectedRestaurant.name;
-    appBrand.href = `/app?restaurant=${encodeURIComponent(selectedRestaurant.slug)}`;
+    appBrand.href = "/app";
     restaurantCategory.textContent = selectedRestaurant.category || "RESTAURANT MENU";
     restaurantDescription.textContent = selectedRestaurant.description || "";
     restaurantAboutDescription.textContent =
@@ -397,6 +418,21 @@
     if (isRestaurantPicker) {
       document.title = "Choose a restaurant";
       await loadCustomerRestaurants();
+      return;
+    }
+
+    if (pathname === "/app" && storedRestaurantId && !requestedRestaurantSlug) {
+      const result = await invokeRestaurant({ action: "customer_list_restaurants" });
+      if (!Array.isArray(result?.restaurants)) {
+        throw new Error("The restaurant service returned an invalid restaurant list.");
+      }
+      const restaurant = result.restaurants.find((entry) => entry.id === storedRestaurantId);
+      if (!restaurant) {
+        window.sessionStorage.removeItem(selectedRestaurantKey);
+        window.location.replace("/app");
+        return;
+      }
+      await loadCustomerMenu("", storedRestaurantId, restaurant);
       return;
     }
 
@@ -471,6 +507,12 @@
     if (error) {
       setMessage(error.message, "error");
       signOutButton.disabled = false;
+    } else {
+      window.sessionStorage.removeItem(selectedRestaurantKey);
     }
+  });
+
+  changeRestaurantLink.addEventListener("click", () => {
+    window.sessionStorage.removeItem(selectedRestaurantKey);
   });
 })();
