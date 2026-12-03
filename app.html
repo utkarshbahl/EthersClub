@@ -33,13 +33,16 @@
       <section class="app-panel restaurant-picker-panel" id="restaurant-picker" data-page aria-labelledby="picker-title" hidden>
         <p class="app-eyebrow">ORDER ONLINE</p>
         <h1 id="picker-title">Choose a restaurant</h1>
-        <p class="app-description">Select where you would like to order from.</p>
+        <p class="app-description">Save favorites for quick access; they appear first in your list.</p>
         <div class="restaurant-picker-grid" id="customerRestaurants"></div>
       </section>
       <section class="app-panel" id="menu" data-page aria-labelledby="menu-title" hidden>
         <p class="app-eyebrow" id="restaurantCategory">RESTAURANT MENU</p>
         <h1 id="menu-title">Menu</h1>
         <p class="app-description" id="restaurantDescription"></p>
+        <button class="portal-button portal-button-secondary menu-favorite-button" id="menuFavorite" type="button" aria-pressed="false" hidden>
+          ☆ Save restaurant
+        </button>
         <div class="customer-menu-grid" id="customerMenu"></div>
       </section>
       <section class="app-panel" id="cart" data-page aria-labelledby="cart-title" hidden>

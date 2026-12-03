@@ -18,6 +18,7 @@ type RequestBody = {
   customerPhone?: string;
   customerNote?: string;
   itemId?: string;
+  isFavorite?: boolean;
   name?: string;
   description?: string;
   category?: string;
@@ -409,14 +410,47 @@ Deno.serve(async (request: Request) => {
       return respond({ updated: true });
     }
 
+    if (body.action === "customer_set_favorite") {
+      const restaurantId = requireUuid(body.restaurantId, "Restaurant ID");
+      if (typeof body.isFavorite !== "boolean") {
+        throw new RequestError("Choose whether to save or remove this restaurant.", 400);
+      }
+      const { data, error } = await serviceClient.rpc("set_customer_favorite", {
+        p_user_id: authData.user.id,
+        p_restaurant_id: restaurantId,
+        p_is_favorite: body.isFavorite,
+      });
+      if (error) {
+        console.error("Could not update customer favorite:", error.message);
+        throw new RequestError(error.message || "Could not update this favorite.", error.code === "P0001" ? 409 : 502);
+      }
+      if (typeof data !== "boolean") {
+        throw new RequestError("The favorite service returned an invalid response.", 502);
+      }
+      return respond({ is_favorite: data });
+    }
+
     if (body.action === "customer_list_restaurants") {
-      const { data, error } = await serviceClient
-        .from("restaurants")
-        .select("id, name, slug, description, category, currency")
-        .eq("is_active", true)
-        .order("name");
-      checkQueryError(error, "Could not load restaurants.");
-      return respond({ restaurants: data || [] });
+      const [restaurantsResult, favoritesResult] = await Promise.all([
+        serviceClient
+          .from("restaurants")
+          .select("id, name, slug, description, category, currency")
+          .eq("is_active", true)
+          .order("name"),
+        serviceClient
+          .from("customer_favorites")
+          .select("restaurant_id")
+          .eq("user_id", authData.user.id),
+      ]);
+      checkQueryError(restaurantsResult.error, "Could not load restaurants.");
+      checkQueryError(favoritesResult.error, "Could not load your saved restaurants.");
+      const favoriteIds = new Set((favoritesResult.data || []).map((favorite) => favorite.restaurant_id));
+      return respond({
+        restaurants: (restaurantsResult.data || []).map((restaurant) => ({
+          ...restaurant,
+          is_favorite: favoriteIds.has(restaurant.id),
+        })),
+      });
     }
 
     if (body.action === "customer_list_menu") {
@@ -438,15 +472,27 @@ Deno.serve(async (request: Request) => {
       checkQueryError(restaurantError, "Could not load this restaurant.");
       if (!restaurant) throw new RequestError("This restaurant is not available.", 404);
 
-      const { data: items, error } = await serviceClient
-        .from("menu_items")
-        .select("id, name, description, category, price, quantity, is_available, is_active, image_url")
-        .eq("restaurant_id", restaurant.id)
-        .eq("is_active", true)
-        .order("category")
-        .order("name");
-      checkQueryError(error, "Could not load this menu.");
-      return respond({ restaurant, items: items || [] });
+      const [itemsResult, favoriteResult] = await Promise.all([
+        serviceClient
+          .from("menu_items")
+          .select("id, name, description, category, price, quantity, is_available, is_active, image_url")
+          .eq("restaurant_id", restaurant.id)
+          .eq("is_active", true)
+          .order("category")
+          .order("name"),
+        serviceClient
+          .from("customer_favorites")
+          .select("restaurant_id")
+          .eq("user_id", authData.user.id)
+          .eq("restaurant_id", restaurant.id)
+          .maybeSingle(),
+      ]);
+      checkQueryError(itemsResult.error, "Could not load this menu.");
+      checkQueryError(favoriteResult.error, "Could not load this restaurant's favorite status.");
+      return respond({
+        restaurant: { ...restaurant, is_favorite: Boolean(favoriteResult.data) },
+        items: itemsResult.data || [],
+      });
     }
 
     if (body.action === "customer_group_create") {
@@ -474,6 +520,51 @@ Deno.serve(async (request: Request) => {
       }
 
       return respond(await getGroupOrder(orderId), 201);
+    }
+
+    if (body.action === "customer_reorder") {
+      const previousOrderId = requireUuid(body.orderId, "Order ID");
+      const previousOrder = await getGroupOrder(previousOrderId);
+      if (!["completed", "cancelled"].includes(previousOrder.order.status)) {
+        throw new RequestError("You can order again after an order is completed or cancelled.", 409);
+      }
+      const orderItems = previousOrder.items
+        .filter((item) => item.menu_item_id)
+        .map((item) => ({
+          itemId: requireUuid(item.menu_item_id, "Menu item ID"),
+          quantity: item.quantity,
+        }));
+      if (orderItems.length !== previousOrder.items.length) {
+        throw new RequestError(
+          "Some items from that order were removed from the menu. Start a new order to choose available items.",
+          409,
+        );
+      }
+      if (orderItems.length === 0) {
+        throw new RequestError("None of the items from that order are still on the menu.", 409);
+      }
+
+      const inviteCode = `${crypto.randomUUID()}${crypto.randomUUID()}`;
+      const { data: newOrderId, error } = await serviceClient.rpc("create_customer_order", {
+        p_restaurant_id: previousOrder.order.restaurant_id,
+        p_user_id: authData.user.id,
+        p_invite_code: inviteCode,
+        p_items: orderItems.map((item) => ({
+          item_id: item.itemId,
+          quantity: item.quantity,
+        })),
+      });
+      if (error) {
+        console.error("Could not reorder customer items:", error.message);
+        throw new RequestError(
+          error.message || "Some items from that order are no longer available.",
+          error.code === "P0001" ? 409 : 502,
+        );
+      }
+      if (typeof newOrderId !== "string") {
+        throw new RequestError("The order service returned an invalid new order ID.", 502);
+      }
+      return respond(await getGroupOrder(newOrderId), 201);
     }
 
     if (body.action === "customer_group_join") {

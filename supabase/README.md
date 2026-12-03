@@ -9,9 +9,9 @@ reads and writes go through the functions using the service role.
 
 For Supabase SQL Editor, run only [`setup_all.sql`](./setup_all.sql). It is the
 single, idempotent SQL script for the complete database: restaurant and menu
-data, collaborative orders, indexes, triggers, permissions, and transactional
-order functions. Do not paste the versioned migration files individually into
-the SQL Editor.
+data, customer favorites, collaborative orders, indexes, triggers, permissions,
+and transactional order functions. Do not paste the versioned migration files
+individually into the SQL Editor.
 
 For a migration-aware CLI deployment, apply the versioned migrations instead:
 
@@ -32,10 +32,12 @@ supabase functions deploy restaurant-management
 supabase functions deploy admin-users
 ```
 
-The restaurant function implements customer menus, atomic shared-cart creation,
-stock-aware checkout, order tracking, restaurant management, and order status
-transitions. Canceled orders return their items to stock. Customers who placed
-an order can cancel it before the restaurant accepts it.
+The restaurant function implements customer menus and favorites, one-tap
+reordering, atomic shared-cart creation, stock-aware checkout, order tracking,
+restaurant management, and order status transitions. Reorders use current menu
+prices and availability and remain editable until submitted. Canceled orders
+return their items to stock. Customers who placed an order can cancel it before
+the restaurant accepts it.
 
 Configure the `ADMIN_USER_IDS` function secret with the platform administrator's
 Supabase Auth user ID; both functions use it to authorize platform-admin

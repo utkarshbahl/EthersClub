@@ -24,6 +24,7 @@
   const appBrand = document.getElementById("appBrand");
   const appNav = document.getElementById("appNav");
   const customerRestaurants = document.getElementById("customerRestaurants");
+  const menuFavoriteButton = document.getElementById("menuFavorite");
   const customerMenu = document.getElementById("customerMenu");
   const cartEmpty = document.getElementById("cartEmpty");
   const cartItems = document.getElementById("cartItems");
@@ -253,13 +254,60 @@
     });
   };
 
+  const renderMenuFavorite = () => {
+    menuFavoriteButton.hidden = !selectedRestaurant;
+    menuFavoriteButton.disabled = false;
+    if (!selectedRestaurant) return;
+    const isFavorite = Boolean(selectedRestaurant.is_favorite);
+    menuFavoriteButton.setAttribute("aria-pressed", String(isFavorite));
+    menuFavoriteButton.textContent = isFavorite ? "★ Saved" : "☆ Save restaurant";
+  };
+
+  const setRestaurantFavorite = async (restaurant, isFavorite, button) => {
+    button.disabled = true;
+    try {
+      const result = await invokeRestaurant({
+        action: "customer_set_favorite",
+        restaurantId: restaurant.id,
+        isFavorite,
+      });
+      if (typeof result?.is_favorite !== "boolean") {
+        throw new Error("The restaurant service returned an invalid favorite status.");
+      }
+
+      restaurants = restaurants.map((entry) =>
+        entry.id === restaurant.id
+          ? { ...entry, is_favorite: result.is_favorite }
+          : entry,
+      );
+      if (selectedRestaurant?.id === restaurant.id) {
+        selectedRestaurant = { ...selectedRestaurant, is_favorite: result.is_favorite };
+      }
+      renderRestaurantPicker();
+      renderMenuFavorite();
+      setMessage(
+        result.is_favorite ? "Restaurant saved to your favorites." : "Restaurant removed from your favorites.",
+        "success",
+      );
+    } catch (error) {
+      setMessage(error.message || "Could not update your favorite restaurants.", "error");
+      button.disabled = false;
+    }
+  };
+
   const renderRestaurantPicker = () => {
     customerRestaurants.replaceChildren();
-    restaurants.forEach((restaurant) => {
-      const card = document.createElement("a");
+    const sortedRestaurants = [...restaurants].sort((left, right) =>
+      Number(Boolean(right.is_favorite)) - Number(Boolean(left.is_favorite)) ||
+      left.name.localeCompare(right.name),
+    );
+    sortedRestaurants.forEach((restaurant) => {
+      const card = document.createElement("article");
       card.className = "restaurant-picker-card";
-      card.href = restaurantMenuPath(restaurant.slug);
-      card.addEventListener("click", (event) => {
+      const link = document.createElement("a");
+      link.className = "restaurant-picker-card-link";
+      link.href = restaurantMenuPath(restaurant.slug);
+      link.addEventListener("click", (event) => {
         event.preventDefault();
         window.sessionStorage.setItem(selectedRestaurantKey, restaurant.id);
         window.location.assign(restaurantMenuPath(restaurant.slug));
@@ -267,23 +315,37 @@
 
       const name = document.createElement("h2");
       name.textContent = restaurant.name;
-      card.append(name);
+      link.append(name);
       if (restaurant.category) {
         const category = document.createElement("p");
         category.className = "restaurant-picker-category";
         category.textContent = restaurant.category;
-        card.append(category);
+        link.append(category);
       }
       if (restaurant.description) {
         const description = document.createElement("p");
         description.className = "restaurant-picker-description";
         description.textContent = restaurant.description;
-        card.append(description);
+        link.append(description);
       }
       const linkLabel = document.createElement("span");
       linkLabel.className = "restaurant-picker-link";
       linkLabel.textContent = "View menu";
-      card.append(linkLabel);
+      link.append(linkLabel);
+
+      const favoriteButton = document.createElement("button");
+      favoriteButton.className = "restaurant-favorite-toggle";
+      favoriteButton.type = "button";
+      favoriteButton.setAttribute("aria-pressed", String(Boolean(restaurant.is_favorite)));
+      favoriteButton.setAttribute(
+        "aria-label",
+        `${restaurant.is_favorite ? "Remove" : "Save"} ${restaurant.name} ${restaurant.is_favorite ? "from" : "to"} favorites`,
+      );
+      favoriteButton.textContent = restaurant.is_favorite ? "★ Saved" : "☆ Save";
+      favoriteButton.addEventListener("click", () =>
+        setRestaurantFavorite(restaurant, !restaurant.is_favorite, favoriteButton),
+      );
+      card.append(link, favoriteButton);
       customerRestaurants.append(card);
     });
 
@@ -504,6 +566,7 @@
     }
     selectedRestaurant = result.restaurant;
     menuItems = result.items;
+    renderMenuFavorite();
     appBrand.textContent = selectedRestaurant.name;
     appBrand.href = restaurantMenuPath(selectedRestaurant.slug);
     restaurantCategory.textContent = selectedRestaurant.category || "RESTAURANT MENU";
@@ -632,8 +695,56 @@
         );
         card.append(cancelButton);
       }
+      if (order.status === "completed" || order.status === "cancelled") {
+        const reorderButton = document.createElement("button");
+        reorderButton.className = "admin-row-action";
+        reorderButton.type = "button";
+        reorderButton.textContent = "Order again";
+        reorderButton.disabled = Boolean(activeGroupOrderId);
+        reorderButton.title = activeGroupOrderId
+          ? "Finish your open shared cart before ordering again."
+          : "Create a new editable cart with these items.";
+        reorderButton.addEventListener("click", () =>
+          reorderCustomerOrder(order.id, reorderButton),
+        );
+        card.append(reorderButton);
+      }
       customerOrders.append(card);
     });
+  };
+
+  const reorderCustomerOrder = async (orderId, button) => {
+    if (activeGroupOrderId) {
+      setMessage("Finish your open shared cart before ordering again.", "error");
+      return;
+    }
+    if (
+      Object.keys(cart.items).length > 0 &&
+      !window.confirm("Replace your current cart with a new cart based on this order?")
+    ) {
+      return;
+    }
+
+    button.disabled = true;
+    setMessage("Preparing your previous order…");
+    try {
+      const result = await invokeRestaurant({
+        action: "customer_reorder",
+        orderId,
+      });
+      if (!result?.order?.id || !Array.isArray(result.items)) {
+        throw new Error("The order service returned an invalid reordered cart.");
+      }
+      await loadGroupOrder(result);
+      window.location.hash = "cart";
+      setMessage(
+        "Your items are back in the cart at current prices. Review availability and details before placing the order.",
+        "success",
+      );
+    } catch (error) {
+      setMessage(error.message || "Could not create a cart from that order.", "error");
+      button.disabled = false;
+    }
   };
 
   const cancelCustomerOrder = async (orderId, button) => {
@@ -911,6 +1022,14 @@
   refreshOrdersButton.addEventListener("click", () => {
     refreshCustomerOrders().catch((error) => {
       setMessage(error.message || "Could not refresh order tracking.", "error");
+    });
+    menuFavoriteButton.addEventListener("click", () => {
+      if (!selectedRestaurant) return;
+      setRestaurantFavorite(
+        selectedRestaurant,
+        !selectedRestaurant.is_favorite,
+        menuFavoriteButton,
+      );
     });
   });
 
