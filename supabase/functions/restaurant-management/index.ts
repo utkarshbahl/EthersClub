@@ -372,6 +372,26 @@ Deno.serve(async (request: Request) => {
       return respond({ removed: true });
     }
 
+    if (body.action === "admin_delete_restaurant") {
+      requirePlatformAdmin();
+      const restaurantId = requireUuid(body.restaurantId, "Restaurant ID");
+      const { data, error } = await serviceClient
+        .from("restaurants")
+        .delete()
+        .eq("id", restaurantId)
+        .select("id")
+        .maybeSingle();
+      if (error?.code === "23503") {
+        throw new RequestError(
+          "This restaurant has order history and cannot be deleted. Pause it to preserve its records.",
+          409,
+        );
+      }
+      checkQueryError(error, "Could not delete the restaurant.");
+      if (!data) throw new RequestError("Restaurant not found.", 404);
+      return respond({ deleted: true });
+    }
+
     if (body.action === "admin_set_restaurant_active") {
       requirePlatformAdmin();
       const restaurantId = requireUuid(body.restaurantId, "Restaurant ID");

@@ -216,10 +216,39 @@
       actionButton.type = "button";
       actionButton.textContent = restaurant.is_active ? "Pause" : "Activate";
       actionButton.addEventListener("click", () => setRestaurantActive(restaurant, actionButton));
-      actionCell.append(actionButton);
+      const deleteButton = document.createElement("button");
+      deleteButton.className = "admin-row-action admin-row-action-danger";
+      deleteButton.type = "button";
+      deleteButton.textContent = "Delete";
+      deleteButton.addEventListener("click", () => deleteRestaurant(restaurant, deleteButton));
+      actionCell.append(actionButton, deleteButton);
       row.append(actionCell);
       restaurantRows.append(row);
     });
+  };
+
+  const deleteRestaurant = async (restaurant, button) => {
+    if (
+      !window.confirm(
+        `Permanently delete ${restaurant.name}? Its menu and manager assignments will also be deleted. Restaurants with order history cannot be deleted.`,
+      )
+    ) {
+      return;
+    }
+
+    button.disabled = true;
+    showRestaurantMessage("Deleting restaurant…");
+    try {
+      await invokeRestaurantAdmin({
+        action: "admin_delete_restaurant",
+        restaurantId: restaurant.id,
+      });
+      await loadRestaurants();
+      showRestaurantMessage("Restaurant deleted.", "success");
+    } catch (error) {
+      button.disabled = false;
+      showRestaurantMessage(error.message || "Could not delete the restaurant.", "error");
+    }
   };
 
   const removeRestaurantManager = async (restaurant, manager, button) => {

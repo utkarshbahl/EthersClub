@@ -805,6 +805,17 @@
   border-color: #111;
 }
 
+.admin-row-action-danger {
+  margin-left: 6px;
+  border-color: #b3261e;
+  color: #b3261e;
+}
+
+.admin-row-action-danger:hover {
+  border-color: #8c1d18;
+  color: #8c1d18;
+}
+
 .admin-pagination {
   display: flex;
   align-items: center;
