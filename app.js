@@ -23,6 +23,7 @@
   const navigationLinks = Array.from(document.querySelectorAll(".app-nav a"));
   const appBrand = document.getElementById("appBrand");
   const appNav = document.getElementById("appNav");
+  const browseRestaurantsButton = document.getElementById("browseRestaurants");
   const customerRestaurants = document.getElementById("customerRestaurants");
   const menuFavoriteButton = document.getElementById("menuFavorite");
   const customerMenu = document.getElementById("customerMenu");
@@ -36,6 +37,7 @@
   const selectedRestaurantKey = "ethersclub-selected-restaurant";
   const query = new URLSearchParams(window.location.search);
   const joinCode = query.get("join") || "";
+  const browseRestaurantsRequested = query.get("browse") === "1";
   const storedRestaurantId = window.sessionStorage.getItem(selectedRestaurantKey) || "";
   const pathname = window.location.pathname.replace(/\/+$/, "") || "/";
   const isRestaurantPath =
@@ -61,7 +63,7 @@
     pathname === "/app" &&
     !requestedRestaurantSlug &&
     !joinCode &&
-    !storedRestaurantId;
+    (browseRestaurantsRequested || !storedRestaurantId);
 
   const showPage = () => {
     const requestedPage = window.location.hash.slice(1);
@@ -77,6 +79,7 @@
       page.hidden = page.id !== activePage;
     });
     appNav.hidden = showRestaurantPicker;
+    browseRestaurantsButton.hidden = showRestaurantPicker;
     navigationLinks.forEach((link) => {
       if (link.hash === `#${activePage}`) {
         link.setAttribute("aria-current", "page");
@@ -817,7 +820,7 @@
       return;
     }
 
-    if (storedRestaurantId) {
+    if (storedRestaurantId && !showRestaurantPicker) {
       await loadCustomerMenu(storedRestaurantId);
       return;
     }
@@ -1023,14 +1026,14 @@
     refreshCustomerOrders().catch((error) => {
       setMessage(error.message || "Could not refresh order tracking.", "error");
     });
-    menuFavoriteButton.addEventListener("click", () => {
-      if (!selectedRestaurant) return;
-      setRestaurantFavorite(
-        selectedRestaurant,
-        !selectedRestaurant.is_favorite,
-        menuFavoriteButton,
-      );
-    });
+  });
+  menuFavoriteButton.addEventListener("click", () => {
+    if (!selectedRestaurant) return;
+    setRestaurantFavorite(
+      selectedRestaurant,
+      !selectedRestaurant.is_favorite,
+      menuFavoriteButton,
+    );
   });
 
   window.setInterval(() => {
