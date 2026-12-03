@@ -768,6 +768,11 @@
   font-size: 0.68rem;
 }
 
+.admin-user-id a {
+  color: inherit;
+  text-underline-offset: 2px;
+}
+
 .admin-status {
   display: inline-flex;
   align-items: center;

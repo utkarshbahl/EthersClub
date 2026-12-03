@@ -42,6 +42,8 @@
     !["/app", "/admin", "/restaurant"].includes(pathname);
   const requestedRestaurantSlug =
     query.get("restaurant") || (isRestaurantPath ? pathname.slice(1) : "");
+  const restaurantMenuPath = (slug) =>
+    `/app?restaurant=${encodeURIComponent(slug)}`;
 
   let client = null;
   let cartStorageKey = null;
@@ -256,11 +258,11 @@
     restaurants.forEach((restaurant) => {
       const card = document.createElement("a");
       card.className = "restaurant-picker-card";
-      card.href = `/${encodeURIComponent(restaurant.slug)}`;
+      card.href = restaurantMenuPath(restaurant.slug);
       card.addEventListener("click", (event) => {
         event.preventDefault();
         window.sessionStorage.setItem(selectedRestaurantKey, restaurant.id);
-        window.location.assign(`/${encodeURIComponent(restaurant.slug)}`);
+        window.location.assign(restaurantMenuPath(restaurant.slug));
       });
 
       const name = document.createElement("h2");
@@ -333,6 +335,17 @@
     };
     persistCart();
     renderCustomerMenu();
+    renderCart();
+  };
+
+  const clearActiveGroupOrder = (clearCart = false) => {
+    if (orderStorageKey) window.localStorage.removeItem(orderStorageKey);
+    activeGroupOrderId = null;
+    groupOrder = null;
+    if (clearCart) {
+      cart = { restaurantId: selectedRestaurant?.id || cart.restaurantId, items: {} };
+      persistCart();
+    }
     renderCart();
   };
 
@@ -492,7 +505,7 @@
     selectedRestaurant = result.restaurant;
     menuItems = result.items;
     appBrand.textContent = selectedRestaurant.name;
-    appBrand.href = `/${encodeURIComponent(selectedRestaurant.slug)}`;
+    appBrand.href = restaurantMenuPath(selectedRestaurant.slug);
     restaurantCategory.textContent = selectedRestaurant.category || "RESTAURANT MENU";
     restaurantDescription.textContent = selectedRestaurant.description || "";
     restaurantAboutDescription.textContent =
@@ -545,6 +558,11 @@
       action: "customer_group_read",
       orderId: activeGroupOrderId,
     });
+    if (result?.order?.status !== "draft") {
+      clearActiveGroupOrder();
+      setMessage("This shared order is closed. You can start a new order from the menu.", "success");
+      return;
+    }
     applyGroupOrder(result);
   };
 
@@ -604,8 +622,36 @@
         currency: order.restaurant?.currency || "USD",
       }).format(Number(order.total))}`;
       card.append(total);
+      if (order.status === "placed" && order.created_by === userId) {
+        const cancelButton = document.createElement("button");
+        cancelButton.className = "admin-row-action admin-row-action-danger";
+        cancelButton.type = "button";
+        cancelButton.textContent = "Cancel order";
+        cancelButton.addEventListener("click", () =>
+          cancelCustomerOrder(order.id, cancelButton),
+        );
+        card.append(cancelButton);
+      }
       customerOrders.append(card);
     });
+  };
+
+  const cancelCustomerOrder = async (orderId, button) => {
+    if (!window.confirm("Cancel this order? You can cancel only before the restaurant accepts it.")) {
+      return;
+    }
+
+    button.disabled = true;
+    setMessage("Cancelling order…");
+    try {
+      await invokeRestaurant({ action: "customer_cancel_order", orderId });
+      if (activeGroupOrderId === orderId) clearActiveGroupOrder();
+      await refreshCustomerOrders();
+      setMessage("Order cancelled. Its items are back in stock.", "success");
+    } catch (error) {
+      setMessage(error.message || "Could not cancel this order.", "error");
+      button.disabled = false;
+    }
   };
 
   const initializeCustomer = async (user) => {
@@ -632,6 +678,9 @@
         orderId: savedOrderId,
       });
       await loadGroupOrder(result);
+      if (result?.order?.status !== "draft") {
+        clearActiveGroupOrder();
+      }
       return;
     }
 
@@ -640,8 +689,19 @@
       const restaurant = availableRestaurants.find(
         (entry) => entry.slug === requestedRestaurantSlug,
       );
-      if (!restaurant) throw new Error("This restaurant is not available.");
-      window.history.replaceState(null, "", `/${restaurant.slug}`);
+      if (!restaurant) {
+        showRestaurantPicker = true;
+        window.history.replaceState(null, "", "/app");
+        showPage();
+        setMessage(
+          availableRestaurants.length
+            ? "That restaurant link is no longer available. Choose an active restaurant below."
+            : "There are no restaurants available right now.",
+          "error",
+        );
+        return;
+      }
+      window.history.replaceState(null, "", restaurantMenuPath(restaurant.slug));
       await loadCustomerMenu(restaurant.id);
       return;
     }
@@ -833,8 +893,10 @@
         customerPhone: orderPhone.value.trim(),
         customerNote: orderNote.value.trim(),
       });
-      if (!result?.group) throw new Error("The order service returned an invalid placed order.");
-      applyGroupOrder(result.group);
+      if (!result?.group?.order?.id) {
+        throw new Error("The order service returned an invalid placed order.");
+      }
+      clearActiveGroupOrder(true);
       window.location.hash = "tracking";
       await refreshCustomerOrders();
       setMessage("Order placed. You and your collaborators can track it here.", "success");

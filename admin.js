@@ -182,7 +182,11 @@
       const nameCell = addCell(row, restaurant.name);
       const slug = document.createElement("span");
       slug.className = "admin-user-id";
-      slug.textContent = restaurant.slug;
+      const menuLink = document.createElement("a");
+      menuLink.href = `/app?restaurant=${encodeURIComponent(restaurant.slug)}`;
+      menuLink.textContent = restaurant.slug;
+      menuLink.setAttribute("aria-label", `Open the customer menu for ${restaurant.name}`);
+      slug.append(menuLink);
       nameCell.append(slug);
       addCell(row, restaurant.category || "—");
 

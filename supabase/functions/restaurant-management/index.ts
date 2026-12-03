@@ -452,81 +452,28 @@ Deno.serve(async (request: Request) => {
     if (body.action === "customer_group_create") {
       const restaurantId = requireUuid(body.restaurantId, "Restaurant ID");
       const orderItems = parseOrderItems(body.items);
-      const { data: restaurant, error: restaurantError } = await serviceClient
-        .from("restaurants")
-        .select("id")
-        .eq("id", restaurantId)
-        .eq("is_active", true)
-        .maybeSingle();
-      checkQueryError(restaurantError, "Could not verify this restaurant.");
-      if (!restaurant) throw new RequestError("This restaurant is not available.", 404);
-
-      const itemIds = orderItems.map((item) => item.itemId);
-      const { data: menuItems, error: menuError } = await serviceClient
-        .from("menu_items")
-        .select("id, name, price, quantity, is_available, is_active")
-        .eq("restaurant_id", restaurantId)
-        .in("id", itemIds)
-        .eq("is_active", true)
-        .eq("is_available", true);
-      checkQueryError(menuError, "Could not verify the menu items.");
-      if (!menuItems || menuItems.length !== orderItems.length) {
-        throw new RequestError("An item is no longer available at this restaurant.", 409);
-      }
-
-      const menuById = new Map(menuItems.map((item) => [item.id, item]));
-      const lines = orderItems.map((item) => {
-        const menuItem = menuById.get(item.itemId);
-        if (!menuItem || item.quantity > menuItem.quantity) {
-          throw new RequestError("An item no longer has enough stock.", 409);
-        }
-        return {
-          menu_item_id: item.itemId,
-          item_name: menuItem.name,
-          unit_price: menuItem.price,
-          quantity: item.quantity,
-          added_by: authData.user.id,
-        };
-      });
-
       const inviteCode = `${crypto.randomUUID()}${crypto.randomUUID()}`;
-      const { data: order, error: orderError } = await serviceClient
-        .from("customer_orders")
-        .insert({
-          restaurant_id: restaurantId,
-          created_by: authData.user.id,
-          invite_code: inviteCode,
-        })
-        .select("id")
-        .single();
-      checkQueryError(orderError, "Could not create the shared order.");
-
-      try {
-        const { error: memberError } = await serviceClient
-          .from("customer_order_collaborators")
-          .insert({
-            order_id: order.id,
-            user_id: authData.user.id,
-            role: "owner",
-          });
-        checkQueryError(memberError, "Could not create the order owner.");
-
-        const { error: itemsError } = await serviceClient
-          .from("customer_order_items")
-          .insert(lines.map((line) => ({ ...line, order_id: order.id })));
-        checkQueryError(itemsError, "Could not add items to the shared order.");
-      } catch (error) {
-        const { error: cleanupError } = await serviceClient
-          .from("customer_orders")
-          .delete()
-          .eq("id", order.id);
-        if (cleanupError) {
-          console.error("Could not clean up an incomplete shared order:", cleanupError.message);
-        }
-        throw error;
+      const { data: orderId, error } = await serviceClient.rpc("create_customer_order", {
+        p_restaurant_id: restaurantId,
+        p_user_id: authData.user.id,
+        p_invite_code: inviteCode,
+        p_items: orderItems.map((item) => ({
+          item_id: item.itemId,
+          quantity: item.quantity,
+        })),
+      });
+      if (error) {
+        console.error("Could not create shared order:", error.message);
+        throw new RequestError(
+          error.message || "Could not create the shared order.",
+          error.code === "P0001" ? 409 : 502,
+        );
+      }
+      if (typeof orderId !== "string") {
+        throw new RequestError("The order service returned an invalid order ID.", 502);
       }
 
-      return respond(await getGroupOrder(order.id), 201);
+      return respond(await getGroupOrder(orderId), 201);
     }
 
     if (body.action === "customer_group_join") {
@@ -592,6 +539,24 @@ Deno.serve(async (request: Request) => {
         throw new RequestError(error.message || "Could not place this order.", 409);
       }
       return respond({ result: data, group: await getGroupOrder(orderId) });
+    }
+
+    if (body.action === "customer_cancel_order") {
+      const orderId = requireUuid(body.orderId, "Order ID");
+      const { error } = await serviceClient.rpc("update_customer_order_status", {
+        p_order_id: orderId,
+        p_user_id: authData.user.id,
+        p_status: "cancelled",
+        p_actor: "customer",
+      });
+      if (error) {
+        console.error("Could not cancel customer order:", error.message);
+        throw new RequestError(
+          error.message || "Could not cancel this order.",
+          error.code === "P0001" ? 409 : 502,
+        );
+      }
+      return respond({ cancelled: true, orderId });
     }
 
     if (body.action === "customer_list_orders") {
@@ -764,21 +729,20 @@ Deno.serve(async (request: Request) => {
       if (!order) throw new RequestError("Order not found.", 404);
       await requireRestaurantManager(order.restaurant_id);
 
-      const allowedTransitions: Record<string, string[]> = {
-        placed: ["accepted", "preparing", "cancelled"],
-        accepted: ["preparing", "cancelled"],
-        preparing: ["ready", "cancelled"],
-        ready: ["completed"],
-      };
-      if (!allowedTransitions[order.status]?.includes(nextStatus)) {
-        throw new RequestError("This order cannot move to that status.", 409);
+      const { error: updateError } = await serviceClient.rpc("update_customer_order_status", {
+        p_order_id: orderId,
+        p_user_id: authData.user.id,
+        p_status: nextStatus,
+        p_actor: "manager",
+      });
+      if (updateError) {
+        console.error("Could not update order status:", updateError.message);
+        throw new RequestError(
+          updateError.message || "Could not update order status.",
+          updateError.code === "P0001" ? 409 : 502,
+        );
       }
 
-      const { error: updateError } = await serviceClient
-        .from("customer_orders")
-        .update({ status: nextStatus })
-        .eq("id", orderId);
-      checkQueryError(updateError, "Could not update order status.");
       return respond({ updated: true, orderId, status: nextStatus });
     }
 

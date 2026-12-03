@@ -1,27 +1,45 @@
-# Restaurant management setup
+# Restaurant ordering backend setup
 
-The restaurant portal uses the `restaurant-management` Edge Function for all reads and writes. Restaurant and menu tables have row-level security enabled and are only accessed through that authenticated function.
+Customer, manager, and restaurant-admin requests use the authenticated
+`restaurant-management` Edge Function. Platform account administration uses
+`admin-users`. Database tables have row-level security enabled; privileged
+reads and writes go through the functions using the service role.
 
-After pulling these changes, apply the database migration and deploy the function:
+## Database setup
+
+For Supabase SQL Editor, run only [`setup_all.sql`](./setup_all.sql). It is the
+single, idempotent SQL script for the complete database: restaurant and menu
+data, collaborative orders, indexes, triggers, permissions, and transactional
+order functions. Do not paste the versioned migration files individually into
+the SQL Editor.
+
+For a migration-aware CLI deployment, apply the versioned migrations instead:
 
 ```sh
 supabase db push --remote
-supabase functions deploy restaurant-management
 ```
 
-For a single SQL Editor script instead, run `setup_all.sql` from this directory.
-It combines the restaurant tables and shared-order tables, indexes, triggers,
-permissions, and database functions in one transaction, and is safe to run again.
-The versioned files in `migrations/` are retained for Supabase migration history;
-do not delete them.
+The files in `migrations/` keep CLI migration history and should be updated
+alongside `setup_all.sql`; do not delete them.
 
-The migration creates the shared-cart and order-tracking tables and the database
-functions used to update carts and place orders. Customers can invite collaborators
-with a private link; restaurant managers can review orders and update their status.
-Checkout sends the delivery address, contact phone, and notes to the restaurant; it
-does not process payments.
+## Edge Functions
 
-SQL does not deploy Edge Function actions. Deploy `restaurant-management` after
-the schema is installed to enable the customer and manager ordering actions.
+Deploy the backend functions separately; SQL cannot deploy Edge Function code or
+call Supabase Auth's admin API:
 
-The function uses the Supabase-provided service role and anon keys. Configure the `ADMIN_USER_IDS` function secret with the platform administrator's Supabase Auth user ID; it is also used by the existing `admin-users` function. Managers must already have an EthersClub account. A platform admin can create a restaurant and assign a manager by that account's email at `/admin`.
+```sh
+supabase functions deploy restaurant-management
+supabase functions deploy admin-users
+```
+
+The restaurant function implements customer menus, atomic shared-cart creation,
+stock-aware checkout, order tracking, restaurant management, and order status
+transitions. Canceled orders return their items to stock. Customers who placed
+an order can cancel it before the restaurant accepts it.
+
+Configure the `ADMIN_USER_IDS` function secret with the platform administrator's
+Supabase Auth user ID; both functions use it to authorize platform-admin
+operations. Managers must already have an EthersClub account. A platform admin
+can create a restaurant and assign a manager by that account's email at `/admin`.
+Checkout collects delivery address, contact phone, and notes; it does not
+process payments.
