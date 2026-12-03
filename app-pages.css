@@ -414,6 +414,125 @@
   line-height: 1.5;
 }
 
+.feast-planner,
+.food-preferences {
+  margin-top: 32px;
+  padding: 24px;
+  border: 1px solid #e5e5e5;
+  border-radius: 12px;
+  background: #fafafa;
+}
+
+.feast-planner-heading h2,
+.food-preferences h2 {
+  margin: 0;
+  color: #111;
+  font-size: 1.25rem;
+}
+
+.feast-planner-heading .app-description,
+.food-preferences .app-description {
+  margin-bottom: 0;
+}
+
+.feast-planner-form {
+  display: grid;
+  gap: 8px;
+  margin-top: 20px;
+  color: #333;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.feast-planner-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.feast-planner-controls .admin-search {
+  width: min(100%, 240px);
+}
+
+.feast-planner-disclaimer {
+  margin: 14px 0 0;
+  color: #666;
+  font-size: 0.74rem;
+  line-height: 1.5;
+}
+
+.feast-planner-results {
+  margin-top: 16px;
+}
+
+.feast-plan-list {
+  margin: 12px 0;
+  padding-left: 20px;
+  color: #333;
+  font-size: 0.84rem;
+  line-height: 1.7;
+}
+
+.food-preferences {
+  display: grid;
+  gap: 16px;
+}
+
+.food-preferences form {
+  display: grid;
+  gap: 14px;
+}
+
+.food-preference-group {
+  min-width: 0;
+  margin: 0;
+  padding: 14px;
+  border: 1px solid #e5e5e5;
+  border-radius: 8px;
+  background: #fff;
+}
+
+.food-preference-group legend {
+  padding: 0 6px;
+  color: #222;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.food-preference-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 10px;
+}
+
+.food-preference-options label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #444;
+  font-size: 0.78rem;
+}
+
+.food-preference-options input {
+  width: 16px;
+  height: 16px;
+  accent-color: #111;
+}
+
+.customer-menu-tags {
+  margin: 10px 0 0;
+  color: #666;
+  font-size: 0.72rem;
+  line-height: 1.5;
+}
+
+.manager-tag-help {
+  margin: 0;
+  color: #666;
+  font-size: 0.74rem;
+  line-height: 1.5;
+}
+
 .group-invite label,
 .checkout-form label,
 .profile-form label {
@@ -994,6 +1113,19 @@
   .customer-order-status-row {
     align-items: stretch;
     flex-direction: column;
+  }
+
+  .feast-planner {
+    padding: 18px;
+  }
+
+  .feast-planner-controls {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .feast-planner-controls .admin-search {
+    width: 100%;
   }
 
   .customer-order-card {

@@ -45,6 +45,12 @@
     form.elements.namedItem(name).value = value ?? "";
   };
 
+  const parseTags = (value) =>
+    String(value || "")
+      .split(",")
+      .map((tag) => tag.trim().toLowerCase())
+      .filter(Boolean);
+
   const fillProfile = (restaurant) => {
     Object.entries({
       name: restaurant.name,
@@ -99,6 +105,15 @@
         description.textContent = item.description;
         nameCell.append(description);
       }
+      const foodDetails = [
+        `Serves ${item.servings || 1}`,
+        item.dietary_tags?.length ? `Diet: ${item.dietary_tags.join(", ")}` : "",
+        item.allergens?.length ? `Allergens: ${item.allergens.join(", ")}` : "",
+      ].filter(Boolean);
+      const foodInfo = document.createElement("span");
+      foodInfo.className = "admin-user-id";
+      foodInfo.textContent = foodDetails.join(" · ");
+      nameCell.append(foodInfo);
       addCell(row, item.category || "—");
       addCell(row, formatPrice(item.price));
       addCell(row, String(item.quantity));
@@ -228,6 +243,9 @@
     setField(menuItemForm, "price", item.price);
     setField(menuItemForm, "quantity", item.quantity);
     setField(menuItemForm, "imageUrl", item.image_url);
+    setField(menuItemForm, "dietaryTags", (item.dietary_tags || []).join(", "));
+    setField(menuItemForm, "allergens", (item.allergens || []).join(", "));
+    setField(menuItemForm, "servings", item.servings || 1);
     menuItemForm.elements.namedItem("isAvailable").checked = item.is_available;
     menuItemForm.elements.namedItem("isActive").checked = item.is_active;
     menuItemForm.hidden = false;
@@ -430,6 +448,9 @@
         price: Number(formData.get("price")),
         quantity: Number(formData.get("quantity")),
         imageUrl: formData.get("imageUrl"),
+        dietaryTags: parseTags(formData.get("dietaryTags")),
+        allergens: parseTags(formData.get("allergens")),
+        servings: Number(formData.get("servings")),
         isAvailable: menuItemForm.elements.namedItem("isAvailable").checked,
         isActive: menuItemForm.elements.namedItem("isActive").checked,
       });

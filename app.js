@@ -6,6 +6,9 @@
   const profileForm = document.getElementById("profileForm");
   const profileMessage = document.getElementById("profileMessage");
   const saveProfileButton = document.getElementById("saveProfile");
+  const foodPreferencesForm = document.getElementById("foodPreferencesForm");
+  const foodPreferencesMessage = document.getElementById("foodPreferencesMessage");
+  const saveFoodPreferencesButton = document.getElementById("saveFoodPreferences");
   const orderAddress = document.getElementById("orderAddress");
   const orderPhone = document.getElementById("orderPhone");
   const orderNote = document.getElementById("orderNote");
@@ -13,6 +16,11 @@
   const placeOrderButton = document.getElementById("placeOrder");
   const addFriendButton = document.getElementById("addFriend");
   const groupOrderSummary = document.getElementById("groupOrderSummary");
+  const feastPlanner = document.getElementById("feastPlanner");
+  const feastPlannerForm = document.getElementById("feastPlannerForm");
+  const feastCurrency = document.getElementById("feastCurrency");
+  const feastResults = document.getElementById("feastResults");
+  const planFeastButton = document.getElementById("planFeast");
   const groupInvite = document.getElementById("groupInvite");
   const groupInviteLink = document.getElementById("groupInviteLink");
   const copyGroupInviteButton = document.getElementById("copyGroupInvite");
@@ -105,6 +113,32 @@
     } else {
       delete profileMessage.dataset.kind;
     }
+  };
+
+  const setFoodPreferencesMessage = (message, kind = "") => {
+    foodPreferencesMessage.textContent = message;
+    if (kind) {
+      foodPreferencesMessage.dataset.kind = kind;
+    } else {
+      delete foodPreferencesMessage.dataset.kind;
+    }
+  };
+
+  const loadFoodPreferences = async () => {
+    const result = await invokeRestaurant({ action: "customer_get_food_preferences" });
+    const preferences = result?.preferences;
+    if (
+      !Array.isArray(preferences?.dietary_tags) ||
+      !Array.isArray(preferences?.excluded_allergens)
+    ) {
+      throw new Error("The food-preferences service returned invalid data.");
+    }
+    foodPreferencesForm.querySelectorAll('input[name="dietaryTag"]').forEach((input) => {
+      input.checked = preferences.dietary_tags.includes(input.value);
+    });
+    foodPreferencesForm.querySelectorAll('input[name="excludedAllergen"]').forEach((input) => {
+      input.checked = preferences.excluded_allergens.includes(input.value);
+    });
   };
 
   const fillProfile = (user) => {
@@ -237,6 +271,20 @@
         description.textContent = item.description;
         content.append(description);
       }
+      const foodDetails = document.createElement("p");
+      foodDetails.className = "customer-menu-tags";
+      const dietaryTags = item.dietary_tags || [];
+      const allergens = item.allergens || [];
+      foodDetails.textContent = [
+        `Serves ${item.servings || 1}`,
+        dietaryTags.length
+          ? dietaryTags.map((tag) => tag.replace(/_/g, " ")).join(", ")
+          : "Dietary tags not provided",
+        allergens.length
+          ? `Contains: ${allergens.map((allergen) => allergen.replace(/_/g, " ")).join(", ")}`
+          : "Allergen details not provided",
+      ].join(" · ");
+      content.append(foodDetails);
 
       const footer = document.createElement("div");
       footer.className = "customer-menu-footer";
@@ -369,6 +417,8 @@
     groupOrderSummary.textContent = groupOrder
       ? `${members} ${members === 1 ? "person" : "people"} in this shared order · ${orderStatus}`
       : "";
+    feastPlanner.hidden = !activeGroupOrderId || orderStatus !== "draft";
+    feastCurrency.textContent = selectedRestaurant?.currency || "restaurant currency";
     addFriendButton.textContent = activeGroupOrderId ? "Invite another friend" : "Add friend";
     addFriendButton.disabled = !hasItems || isLocked;
     refreshGroupOrderButton.hidden = !activeGroupOrderId;
@@ -612,6 +662,7 @@
     if (!result?.order?.id || !result.order.restaurant_id) {
       throw new Error("The shared order service returned an invalid order.");
     }
+    if (activeGroupOrderId !== result.order.id) feastResults.replaceChildren();
     activeGroupOrderId = result.order.id;
     groupOrder = result;
     await loadCustomerMenu(result.order.restaurant_id);
@@ -750,6 +801,122 @@
     }
   };
 
+  const renderFeastPlan = (plan, budget) => {
+    feastResults.replaceChildren();
+    const status = document.createElement("p");
+    status.className = "customer-menu-empty";
+
+    if (!plan.budget_met) {
+      status.textContent =
+        `Your current cart total is ${formatPrice(plan.current_total_cents / 100)}, above the ${formatPrice(budget)} budget. Remove items or increase the budget.`;
+      feastResults.append(status);
+      return;
+    }
+    if (plan.target_servings === 0) {
+      status.textContent = "Your current cart already covers the group. No extra dishes are needed.";
+      feastResults.append(status);
+      return;
+    }
+    if (!plan.items.length) {
+      status.textContent = "No compatible menu items are currently available within this budget.";
+      feastResults.append(status);
+      return;
+    }
+
+    status.textContent =
+      `The bundle adds ${plan.matched_servings} of ${plan.target_servings} needed servings for ${formatPrice(plan.suggested_total_cents / 100)}. Current cart: ${formatPrice(plan.current_total_cents / 100)} of ${formatPrice(budget)}.`;
+    feastResults.append(status);
+
+    const itemList = document.createElement("ul");
+    itemList.className = "feast-plan-list";
+    plan.items.forEach((item) => {
+      const line = document.createElement("li");
+      line.textContent =
+        `${item.name} × ${item.quantity} · ${formatPrice(item.unit_price)} each · ${item.servings * item.quantity} servings`;
+      itemList.append(line);
+    });
+    feastResults.append(itemList);
+
+    if (!plan.complete) {
+      const partial = document.createElement("p");
+      partial.className = "customer-order-meta";
+      partial.textContent = "This is the best stock- and budget-limited partial bundle. Increase the budget or review the menu for more coverage.";
+      feastResults.append(partial);
+    }
+
+    const addButton = document.createElement("button");
+    addButton.className = "portal-button";
+    addButton.type = "button";
+    addButton.textContent = "Add bundle to shared cart";
+    addButton.addEventListener("click", () => addFeastToSharedCart(plan, budget, addButton));
+    feastResults.append(addButton);
+  };
+
+  const addFeastToSharedCart = async (plan, budget, button) => {
+    if (!activeGroupOrderId) {
+      setMessage("Open a shared cart before adding a feast.", "error");
+      return;
+    }
+    button.disabled = true;
+    setMessage("Adding the feast to your shared cart…");
+    try {
+      const result = await invokeRestaurant({
+        action: "customer_group_apply_feast",
+        orderId: activeGroupOrderId,
+        budget,
+        items: plan.items.map((item) => ({
+          itemId: item.item_id,
+          quantity: item.quantity,
+        })),
+      });
+      if (!result?.group?.order?.id) {
+        throw new Error("The shared-cart service returned an invalid update.");
+      }
+      await loadGroupOrder(result.group);
+      feastResults.replaceChildren();
+      setMessage("The full bundle was added within the shared budget. Review the cart before checkout.", "success");
+    } catch (error) {
+      setMessage(error.message || "Could not add the feast to the shared cart.", "error");
+      button.disabled = false;
+    }
+  };
+
+  const planSharedFeast = async () => {
+    if (!activeGroupOrderId || groupOrder?.order?.status !== "draft") {
+      setMessage("Create or reopen an editable shared cart before planning a feast.", "error");
+      return;
+    }
+    const budget = Number(new FormData(feastPlannerForm).get("budget"));
+    if (!Number.isFinite(budget) || budget <= 0 || budget > 100000) {
+      setMessage("Enter a total group budget between 0.01 and 100,000.", "error");
+      return;
+    }
+
+    planFeastButton.disabled = true;
+    setMessage("Finding a bundle for the whole group…");
+    try {
+      const result = await invokeRestaurant({
+        action: "customer_group_recommendations",
+        orderId: activeGroupOrderId,
+        budget,
+      });
+      if (!Array.isArray(result?.items) || typeof result.complete !== "boolean") {
+        throw new Error("The feast-planning service returned an invalid plan.");
+      }
+      renderFeastPlan(result, budget);
+      setMessage("Feast plan ready. Check the bundle and restaurant-provided food tags before adding it.", "success");
+    } catch (error) {
+      feastResults.replaceChildren();
+      const message = document.createElement("p");
+      message.className = "portal-message";
+      message.textContent = error.message || "Could not plan a feast for this group.";
+      feastResults.append(message);
+      setMessage(error.message || "Could not plan a feast for this group.", "error");
+    } finally {
+      planFeastButton.disabled = false;
+    }
+  };
+
   const cancelCustomerOrder = async (orderId, button) => {
     if (!window.confirm("Cancel this order? You can cancel only before the restaurant accepts it.")) {
       return;
@@ -774,6 +941,9 @@
     orderStorageKey = `ethersclub-active-group-v1:${userId}`;
     loadCart();
     fillProfile(user);
+    loadFoodPreferences().catch((error) => {
+      setFoodPreferencesMessage(error.message || "Could not load your group-planning food needs.", "error");
+    });
     if (joinCode) {
       const result = await invokeRestaurant({
         action: "customer_group_join",
@@ -905,6 +1075,36 @@
     }
   });
 
+  foodPreferencesForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const dietaryTags = Array.from(
+      foodPreferencesForm.querySelectorAll('input[name="dietaryTag"]:checked'),
+      (input) => input.value,
+    );
+    const excludedAllergens = Array.from(
+      foodPreferencesForm.querySelectorAll('input[name="excludedAllergen"]:checked'),
+      (input) => input.value,
+    );
+    saveFoodPreferencesButton.disabled = true;
+    setFoodPreferencesMessage("Saving your group-planning food needs…");
+    try {
+      const result = await invokeRestaurant({
+        action: "customer_save_food_preferences",
+        dietaryTags,
+        excludedAllergens,
+      });
+      if (!Array.isArray(result?.preferences?.dietary_tags) ||
+          !Array.isArray(result?.preferences?.excluded_allergens)) {
+        throw new Error("The food-preferences service returned invalid data.");
+      }
+      setFoodPreferencesMessage("Food needs saved. They will be applied to future shared feast plans.", "success");
+    } catch (error) {
+      setFoodPreferencesMessage(error.message || "Could not save your group-planning food needs.", "error");
+    } finally {
+      saveFoodPreferencesButton.disabled = false;
+    }
+  });
+
   client.auth.getSession().then(({ data, error }) => {
     if (error) {
       setMessage(error.message, "error");
@@ -1022,6 +1222,10 @@
   });
 
   orderAddress.addEventListener("input", renderGroupControls);
+  feastPlannerForm.addEventListener("submit", (event) => {
+    event.preventDefault();
+    planSharedFeast();
+  });
   refreshOrdersButton.addEventListener("click", () => {
     refreshCustomerOrders().catch((error) => {
       setMessage(error.message || "Could not refresh order tracking.", "error");

@@ -140,6 +140,22 @@
               <span>Description</span>
               <textarea class="admin-search" name="description" maxlength="1000" rows="2"></textarea>
             </label>
+            <label>
+              <span>Dietary tags</span>
+              <input class="admin-search" name="dietaryTags" maxlength="200" placeholder="vegetarian, vegan" />
+            </label>
+            <label>
+              <span>Declared allergens</span>
+              <input class="admin-search" name="allergens" maxlength="200" placeholder="milk, peanuts" />
+            </label>
+            <label>
+              <span>Servings per portion</span>
+              <input class="admin-search" name="servings" type="number" min="1" max="100" step="1" value="1" required />
+            </label>
+            <p class="manager-form-wide manager-tag-help">
+              Dietary tags: vegetarian, vegan, halal, gluten_free, dairy_free, keto, pescatarian.
+              Allergens: milk, eggs, fish, shellfish, peanuts, tree_nuts, wheat, soy, sesame.
+            </p>
             <label class="manager-form-wide">
               <span>Image URL (HTTPS)</span>
               <input class="admin-search" name="imageUrl" type="url" maxlength="2048" placeholder="https://…" />

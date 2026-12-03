@@ -91,6 +91,30 @@
             <button class="portal-button" id="placeOrder" type="submit" disabled>Place order</button>
           </form>
         </div>
+        <section class="feast-planner" id="feastPlanner" aria-labelledby="feastPlannerTitle" hidden>
+          <div class="feast-planner-heading">
+            <div>
+              <p class="app-eyebrow">GROUP FEAST PLANNER</p>
+              <h2 id="feastPlannerTitle">Build a feast for everyone</h2>
+              <p class="app-description">
+                Combines your group's saved food needs, shared-cart items, serving sizes,
+                live availability, and total budget for up to 25 people.
+              </p>
+            </div>
+          </div>
+          <form class="feast-planner-form" id="feastPlannerForm">
+            <label for="feastBudget">Total group budget (<span id="feastCurrency">restaurant currency</span>)</label>
+            <div class="feast-planner-controls">
+              <input class="admin-search" id="feastBudget" name="budget" type="number" min="0.01" max="100000" step="0.01" required />
+              <button class="portal-button" id="planFeast" type="submit">Plan our feast</button>
+            </div>
+          </form>
+          <p class="feast-planner-disclaimer">
+            Suggestions use menu details provided by the restaurant. They are not a guarantee
+            against cross-contamination; confirm serious allergies with the restaurant.
+          </p>
+          <div class="feast-planner-results" id="feastResults" aria-live="polite"></div>
+        </section>
       </section>
       <section class="app-panel" id="about" data-page aria-labelledby="about-title" hidden>
         <p class="app-eyebrow">GET TO KNOW US</p>
@@ -100,7 +124,7 @@
       <section class="app-panel" id="profile" data-page aria-labelledby="profile-title" hidden>
         <p class="app-eyebrow">YOUR ACCOUNT</p>
         <h1 id="profile-title">Profile</h1>
-        <p class="app-description">These details are saved to your account and apply at every restaurant.</p>
+        <p class="app-description">Contact details and notes are stored with your account. Structured choices below drive shared feast plans.</p>
         <p class="profile-identity">Signed in as <span id="currentUser">Loading…</span></p>
         <form id="profileForm" class="profile-form">
           <label>
@@ -120,11 +144,11 @@
             <input class="admin-search" name="favoriteCuisine" maxlength="80" placeholder="e.g. South Indian" />
           </label>
           <label>
-            <span>Dietary preferences</span>
+            <span>Dietary preference notes</span>
             <input class="admin-search" name="dietaryPreferences" maxlength="300" placeholder="e.g. vegetarian" />
           </label>
           <label class="profile-form-wide">
-            <span>Allergies</span>
+            <span>Allergy notes</span>
             <textarea class="admin-search" name="allergies" maxlength="500" rows="2" placeholder="Share important food allergies"></textarea>
           </label>
           <label class="profile-form-wide">
@@ -134,6 +158,43 @@
           <button class="portal-button" id="saveProfile" type="submit">Save profile</button>
           <p id="profileMessage" class="form-message profile-form-wide" role="status" aria-live="polite"></p>
         </form>
+        <section class="food-preferences" aria-labelledby="foodPreferencesTitle">
+          <h2 id="foodPreferencesTitle">Food needs for group planning</h2>
+          <p class="app-description">
+            These saved needs are combined with everyone in a shared cart. Restaurant menu tags
+            are not a substitute for confirming serious allergies directly.
+          </p>
+          <form id="foodPreferencesForm">
+            <fieldset class="food-preference-group">
+              <legend>Dietary preferences</legend>
+              <div class="food-preference-options">
+                <label><input name="dietaryTag" type="checkbox" value="vegetarian" /> Vegetarian</label>
+                <label><input name="dietaryTag" type="checkbox" value="vegan" /> Vegan</label>
+                <label><input name="dietaryTag" type="checkbox" value="halal" /> Halal</label>
+                <label><input name="dietaryTag" type="checkbox" value="gluten_free" /> Gluten-free</label>
+                <label><input name="dietaryTag" type="checkbox" value="dairy_free" /> Dairy-free</label>
+                <label><input name="dietaryTag" type="checkbox" value="keto" /> Keto</label>
+                <label><input name="dietaryTag" type="checkbox" value="pescatarian" /> Pescatarian</label>
+              </div>
+            </fieldset>
+            <fieldset class="food-preference-group">
+              <legend>Allergens to exclude</legend>
+              <div class="food-preference-options">
+                <label><input name="excludedAllergen" type="checkbox" value="milk" /> Milk</label>
+                <label><input name="excludedAllergen" type="checkbox" value="eggs" /> Eggs</label>
+                <label><input name="excludedAllergen" type="checkbox" value="fish" /> Fish</label>
+                <label><input name="excludedAllergen" type="checkbox" value="shellfish" /> Shellfish</label>
+                <label><input name="excludedAllergen" type="checkbox" value="peanuts" /> Peanuts</label>
+                <label><input name="excludedAllergen" type="checkbox" value="tree_nuts" /> Tree nuts</label>
+                <label><input name="excludedAllergen" type="checkbox" value="wheat" /> Wheat</label>
+                <label><input name="excludedAllergen" type="checkbox" value="soy" /> Soy</label>
+                <label><input name="excludedAllergen" type="checkbox" value="sesame" /> Sesame</label>
+              </div>
+            </fieldset>
+            <button class="portal-button" id="saveFoodPreferences" type="submit">Save food needs</button>
+            <p class="form-message" id="foodPreferencesMessage" role="status" aria-live="polite"></p>
+          </form>
+        </section>
       </section>
       <section class="app-panel" id="tracking" data-page aria-labelledby="tracking-title" hidden>
         <p class="app-eyebrow">ORDER UPDATES</p>

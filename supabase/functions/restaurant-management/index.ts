@@ -1,4 +1,26 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { FeastPlanError, MAX_GROUP_SIZE, recommendFeast } from "./feast-planner.mjs";
+
+const allowedDietaryTags = new Set([
+  "vegetarian",
+  "vegan",
+  "halal",
+  "gluten_free",
+  "dairy_free",
+  "keto",
+  "pescatarian",
+]);
+const allowedAllergens = new Set([
+  "milk",
+  "eggs",
+  "fish",
+  "shellfish",
+  "peanuts",
+  "tree_nuts",
+  "wheat",
+  "soy",
+  "sesame",
+]);
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -33,6 +55,11 @@ type RequestBody = {
   quantity?: number;
   isAvailable?: boolean;
   imageUrl?: string;
+  dietaryTags?: unknown;
+  allergens?: unknown;
+  servings?: number;
+  excludedAllergens?: unknown;
+  budget?: number;
 };
 
 class RequestError extends Error {
@@ -84,6 +111,23 @@ function requireUuid(value: unknown, label: string) {
   return value;
 }
 
+function parseAllowedTags(value: unknown, label: string, allowed: Set<string>) {
+  if (!Array.isArray(value) || value.length > allowed.size) {
+    throw new RequestError(`${label} contains too many or invalid values.`, 400);
+  }
+  const tags = value.map((entry) => {
+    if (typeof entry !== "string") {
+      throw new RequestError(`${label} contains an invalid value.`, 400);
+    }
+    const tag = entry.trim().toLowerCase();
+    if (!allowed.has(tag)) {
+      throw new RequestError(`${label} contains an unsupported value: ${tag}.`, 400);
+    }
+    return tag;
+  });
+  return [...new Set(tags)];
+}
+
 function parseOrderItems(value: unknown) {
   if (!Array.isArray(value) || value.length === 0 || value.length > 100) {
     throw new RequestError("Add between 1 and 100 items before continuing.", 400);
@@ -113,14 +157,25 @@ function checkQueryError(error: { message: string } | null, message: string) {
   }
 }
 
-async function findUserByEmail(adminClient: ReturnType<typeof createClient>, email: string) {
+type UserDirectoryAdminClient = {
+  auth: {
+    admin: {
+      listUsers(options: { page: number; perPage: number }): Promise<{
+        data: { users: Array<{ id: string; email?: string | null }> } | null;
+        error: { message: string } | null;
+      }>;
+    };
+  };
+};
+
+async function findUserByEmail(adminClient: UserDirectoryAdminClient, email: string) {
   for (let page = 1; page <= 100; page += 1) {
     const { data, error } = await adminClient.auth.admin.listUsers({ page, perPage: 1000 });
     if (error) {
       console.error("Could not look up a restaurant manager:", error.message);
       throw new RequestError("Could not look up that account.", 502);
     }
-    if (!Array.isArray(data.users)) {
+    if (!data || !Array.isArray(data.users)) {
       console.error("The Auth user directory returned an invalid response.");
       throw new RequestError("Could not read the account directory.", 502);
     }
@@ -430,6 +485,44 @@ Deno.serve(async (request: Request) => {
       return respond({ is_favorite: data });
     }
 
+    if (body.action === "customer_get_food_preferences") {
+      const { data, error } = await serviceClient
+        .from("customer_food_preferences")
+        .select("dietary_tags, excluded_allergens")
+        .eq("user_id", authData.user.id)
+        .maybeSingle();
+      checkQueryError(error, "Could not load your group-planning food needs.");
+      return respond({
+        preferences: data || { dietary_tags: [], excluded_allergens: [] },
+      });
+    }
+
+    if (body.action === "customer_save_food_preferences") {
+      const dietaryTags = parseAllowedTags(
+        body.dietaryTags,
+        "Dietary preferences",
+        allowedDietaryTags,
+      );
+      const excludedAllergens = parseAllowedTags(
+        body.excludedAllergens,
+        "Allergen exclusions",
+        allowedAllergens,
+      );
+      const { error } = await serviceClient
+        .from("customer_food_preferences")
+        .upsert(
+          {
+            user_id: authData.user.id,
+            dietary_tags: dietaryTags,
+            excluded_allergens: excludedAllergens,
+            updated_at: new Date().toISOString(),
+          },
+          { onConflict: "user_id" },
+        );
+      checkQueryError(error, "Could not save your group-planning food needs.");
+      return respond({ preferences: { dietary_tags: dietaryTags, excluded_allergens: excludedAllergens } });
+    }
+
     if (body.action === "customer_list_restaurants") {
       const [restaurantsResult, favoritesResult] = await Promise.all([
         serviceClient
@@ -475,7 +568,7 @@ Deno.serve(async (request: Request) => {
       const [itemsResult, favoriteResult] = await Promise.all([
         serviceClient
           .from("menu_items")
-          .select("id, name, description, category, price, quantity, is_available, is_active, image_url")
+          .select("id, name, description, category, price, quantity, is_available, is_active, image_url, dietary_tags, allergens, servings")
           .eq("restaurant_id", restaurant.id)
           .eq("is_active", true)
           .order("category")
@@ -493,6 +586,90 @@ Deno.serve(async (request: Request) => {
         restaurant: { ...restaurant, is_favorite: Boolean(favoriteResult.data) },
         items: itemsResult.data || [],
       });
+    }
+
+    if (body.action === "customer_group_recommendations") {
+      const orderId = requireUuid(body.orderId, "Shared order ID");
+      if (typeof body.budget !== "number" || !Number.isFinite(body.budget) || body.budget <= 0 || body.budget > 100000) {
+        throw new RequestError("The total group budget must be between 0.01 and 100,000.", 400);
+      }
+      const group = await getGroupOrder(orderId);
+      if (group.order.status !== "draft") {
+        throw new RequestError("The feast planner only works with an open shared cart.", 409);
+      }
+      if (group.collaborators.length > MAX_GROUP_SIZE) {
+        throw new RequestError(
+          `The feast planner supports groups of up to ${MAX_GROUP_SIZE} people.`,
+          409,
+        );
+      }
+      const memberIds = group.collaborators.map((member) => member.user_id);
+      const [preferencesResult, menuResult] = await Promise.all([
+        serviceClient
+          .from("customer_food_preferences")
+          .select("user_id, dietary_tags, excluded_allergens")
+          .in("user_id", memberIds),
+        serviceClient
+          .from("menu_items")
+          .select("id, name, price, quantity, is_active, is_available, dietary_tags, allergens, servings")
+          .eq("restaurant_id", group.order.restaurant_id),
+      ]);
+      checkQueryError(preferencesResult.error, "Could not load group food preferences.");
+      checkQueryError(menuResult.error, "Could not load menu details for feast planning.");
+
+      const dietaryTags = new Set<string>();
+      const excludedAllergens = new Set<string>();
+      for (const preference of preferencesResult.data || []) {
+        for (const tag of preference.dietary_tags || []) dietaryTags.add(tag);
+        for (const allergen of preference.excluded_allergens || []) excludedAllergens.add(allergen);
+      }
+
+      let plan: ReturnType<typeof recommendFeast>;
+      try {
+        plan = recommendFeast({
+          menuItems: menuResult.data || [],
+          existingItems: group.items,
+          groupSize: group.collaborators.length,
+          budgetCents: Math.round(body.budget * 100),
+          dietaryTags: [...dietaryTags],
+          excludedAllergens: [...excludedAllergens],
+        });
+      } catch (error) {
+        if (error instanceof FeastPlanError) {
+          throw new RequestError(error.message, 409);
+        }
+        throw error;
+      }
+      return respond({ ...plan, currency: group.restaurant?.currency || "USD" });
+    }
+
+    if (body.action === "customer_group_apply_feast") {
+      const orderId = requireUuid(body.orderId, "Shared order ID");
+      const group = await getGroupOrder(orderId);
+      if (group.order.status !== "draft") {
+        throw new RequestError("This shared cart is no longer open.", 409);
+      }
+      if (typeof body.budget !== "number" || !Number.isFinite(body.budget) || body.budget <= 0 || body.budget > 100000) {
+        throw new RequestError("The total group budget must be between 0.01 and 100,000.", 400);
+      }
+      const orderItems = parseOrderItems(body.items);
+      const { error } = await serviceClient.rpc("add_customer_order_items", {
+        p_order_id: orderId,
+        p_user_id: authData.user.id,
+        p_items: orderItems.map((item) => ({
+          item_id: item.itemId,
+          quantity: item.quantity,
+        })),
+        p_max_total: Math.round(body.budget * 100) / 100,
+      });
+      if (error) {
+        console.error("Could not add the feast to the shared cart:", error.message);
+        throw new RequestError(
+          error.message || "The feast could not be added to the shared cart.",
+          error.code === "P0001" ? 409 : 502,
+        );
+      }
+      return respond({ group: await getGroupOrder(orderId) });
     }
 
     if (body.action === "customer_group_create") {
@@ -757,7 +934,7 @@ Deno.serve(async (request: Request) => {
       await requireRestaurantManager(restaurantId);
       const { data, error } = await serviceClient
         .from("menu_items")
-        .select("id, name, description, category, price, quantity, is_available, is_active, image_url, updated_at")
+        .select("id, name, description, category, price, quantity, is_available, is_active, image_url, dietary_tags, allergens, servings, updated_at")
         .eq("restaurant_id", restaurantId)
         .order("category")
         .order("name");
@@ -872,6 +1049,10 @@ Deno.serve(async (request: Request) => {
         }
       }
 
+      const servings = body.servings === undefined ? undefined : body.servings;
+      if (servings !== undefined && (!Number.isInteger(servings) || servings < 1 || servings > 100)) {
+        throw new RequestError("Servings per portion must be a whole number between 1 and 100.", 400);
+      }
       const item = {
         restaurant_id: restaurantId,
         name,
@@ -882,11 +1063,18 @@ Deno.serve(async (request: Request) => {
         is_available: body.isAvailable,
         is_active: body.isActive,
         image_url: imageUrl,
+        ...(body.dietaryTags === undefined
+          ? {}
+          : { dietary_tags: parseAllowedTags(body.dietaryTags, "Dietary tags", allowedDietaryTags) }),
+        ...(body.allergens === undefined
+          ? {}
+          : { allergens: parseAllowedTags(body.allergens, "Declared allergens", allowedAllergens) }),
+        ...(servings === undefined ? {} : { servings }),
       };
       const itemId = body.itemId
         ? requireUuid(body.itemId, "Menu item ID")
         : undefined;
-      const selectFields = "id, name, description, category, price, quantity, is_available, is_active, image_url, updated_at";
+      const selectFields = "id, name, description, category, price, quantity, is_available, is_active, image_url, dietary_tags, allergens, servings, updated_at";
       const result = itemId
         ? await serviceClient
           .from("menu_items")
